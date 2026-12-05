@@ -90,7 +90,7 @@ class ValidateSkillTests(unittest.TestCase):
         self.assertEqual(check_markdown_hygiene("exempt.md", lines), [])
 
     def test_rejects_yaml_block_scalar_variants_and_emdash_frontmatter(self) -> None:
-        for scalar in ("|", "|+", ">+", "|2", "|+2", "| # comment"):
+        for scalar in ("|", "|+", ">+", "|2", "|+2", "|2+", ">2-", "|2+ # comment", "| # comment"):
             raw = f"---\nname: pstack\ndescription: {scalar}\n---\n# pstack\n"
             _, _, _, errs = parse_frontmatter(raw)
             self.assertTrue(any("block scalar" in e for e in errs), (scalar, errs))
@@ -120,7 +120,7 @@ class ValidateSkillTests(unittest.TestCase):
             skill_md.write_text(
                 skill_md.read_text(encoding="utf-8")
                 + "\nSee `references/workflows/missing.md`, `./references/principles.md`, `../principles.md`, "
-                "`references/playbooks/..`, and `references/../../outside.md<x>`.\n"
+                "`references/playbooks/..`, `references/../../outside.md<x>`, `references\\playbooks\\feature.md`, and `playbooks/feature.md`.\n"
                 "\n```text\nreferences/workflows/fenced-missing.md\n```\n",
                 encoding="utf-8",
             )
@@ -131,6 +131,8 @@ class ValidateSkillTests(unittest.TestCase):
             self.assertTrue(any("../principles.md" in e for e in errs), errs)
             self.assertTrue(any("references/playbooks/.." in e for e in errs), errs)
             self.assertTrue(any("outside.md" in e for e in errs), errs)
+            self.assertTrue(any("backslash path" in e for e in errs), errs)
+            self.assertTrue(any("missing 'references/' prefix" in e for e in errs), errs)
             self.assertTrue(any("fenced-missing.md" in e for e in errs), errs)
             self.assertTrue(any("~/.cursor" in e for e in errs), errs)
             self.assertTrue(any("orphan-a.md" in e for e in errs), errs)

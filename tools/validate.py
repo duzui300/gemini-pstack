@@ -13,7 +13,7 @@ from pathlib import Path
 
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 TOOL_PREFIX_RE = re.compile(r"^[a-z0-9_]+$")
-YAML_BLOCK_SCALAR_RE = re.compile(r"^[|>][+-]?\d*(?:\s*(?:#.*)?)?$")
+YAML_BLOCK_SCALAR_RE = re.compile(r"^[|>](?:[+-]?[1-9]?|[1-9][+-]?)(?:\s*(?:#.*)?)?$")
 FENCE_OPEN_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 THEMATIC_BREAK_RE = re.compile(
     r"^ {0,3}(?:-[ \t]*){3,}$|^ {0,3}(?:\*[ \t]*){3,}$|^ {0,3}(?:_[ \t]*){3,}$"
@@ -24,6 +24,8 @@ REF_PATH_RE = re.compile(
     r"(?<![A-Za-z0-9_./-])((?:skills/pstack/|\./)?references/[A-Za-z0-9_./-]+)"
 )
 PARENT_REL_PATH_RE = re.compile(r"(?<![A-Za-z0-9_./-])(\.\./[A-Za-z0-9_./-]+)")
+BACKSLASH_REF_RE = re.compile(r"(?<![A-Za-z0-9_.\\-])((?:references|playbooks|workflows)\\[A-Za-z0-9_.\\-]+)")
+BARE_SUBDIR_REF_RE = re.compile(r"(?<![A-Za-z0-9_./-])((?:playbooks|workflows)/[A-Za-z0-9_.-]+\.md)")
 TEMPLATE_PLACEHOLDER_RE = re.compile(r"references/(?:playbooks|workflows)/<name>\.md")
 INLINE_CODE_RE = re.compile(r"(`+)([^`]|(?<!`)\1(?!`))*?\1")
 MD_LINK_DEST_RE = re.compile(r"\]\([^)]*\)")
@@ -402,7 +404,11 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
 
     for md_file in md_files:
         rel = md_file.relative_to(resolved_root).as_posix()
-        text = md_file.read_text(encoding="utf-8")
+        try:
+            text = md_file.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            errors.append(f"{rel}: invalid UTF-8 encoding: {exc}")
+            continue
         lines = text.splitlines()
 
         if rel != "SKILL.md":
@@ -434,6 +440,12 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
             for parent_match in PARENT_REL_PATH_RE.finditer(cleaned_line):
                 bad_parent = strip_sentence_period(parent_match.group(1))
                 errors.append(f"{rel}:{line_no}: forbidden parent-relative path {bad_parent!r}")
+
+            for bs_match in BACKSLASH_REF_RE.finditer(cleaned_line):
+                errors.append(f"{rel}:{line_no}: Windows backslash path not allowed {bs_match.group(1)!r}")
+
+            for bare_match in BARE_SUBDIR_REF_RE.finditer(cleaned_line):
+                errors.append(f"{rel}:{line_no}: missing 'references/' prefix on path {bare_match.group(1)!r}")
 
             for match in REF_PATH_RE.finditer(cleaned_line):
                 ref_str = strip_sentence_period(match.group(1))

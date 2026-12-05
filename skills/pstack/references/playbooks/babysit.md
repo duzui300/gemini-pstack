@@ -6,9 +6,9 @@
 
 State the operating mode on line 1 before polling:
 
-- `check`: single read-only pass over PR mergeability, CI checks, and open review threads, returning a structured status summary.
+- `check`: single read-only pass over PR mergeability, CI checks, and open review threads; stops after Phase 1 with a structured status summary (no pushes, thread replies, or interactive questions).
 - `threads-only`: triage and act on review threads without touching unrelated CI flakes.
-- `drive`: triage review/CI defects, apply verified fixes on the PR branch, and reply with commit SHAs until merge-ready.
+- `drive`: triage review and CI defects, apply verified fixes on the PR branch, and reply with commit SHAs until merge-ready.
 
 ## Step 2: Phase 1 - Read-Only Triage (`Conflicts -> Threads -> CI`)
 
@@ -21,15 +21,18 @@ Query GitHub MCP (`pull_request_read` with `get`, `get_review_comments`, `get_re
    - **`fix`**: plausible correctness, security, auth, privacy, data-loss, race, idempotency, schema/migration, contract-test drift, or manual browser/UI state bug. Verify against live code (run contract tests first when drift is claimed) and specify the minimal patch needed.
    - **`dismiss`**: verified false positive where an existing type/component invariant, later commit already on the PR tip, upstack consumer, or deliberate narrow error check (`ENOENT` vs catch-all) disproves the claim. Record the exact `file:line` or test output disproof.
    - **`ask`**: ambiguous product trade-off, high-severity security/data/billing boundary call, or widening scope. Record the concrete decision options for main-session escalation.
-3. **CI status**: identify failures caused by this PR's diff. Never mask failing tests by weakening assertions.
+3. **CI status**: identify failures caused by this PR's diff and distinguish them from pre-existing flakes. Never mask failing tests by weakening assertions.
 
-## Step 3: Phase 2 - Main-Session Actions (Only After All Subagents Complete)
+**Mode exit for `check`:** If the declared mode is `check`, return the structured status summary now and stop. Do not enter Phase 2.
+
+## Step 3: Phase 2 - Main-Session Actions (`threads-only` and `drive` Only)
 
 Wait until `conversations:list(only_return_subagents=true)` confirms zero active subagents before executing any write or interactive prompt (so background completion wakeups are never dropped):
 
-1. **Apply `fix` items (`threads-only` or `drive`)**: implement the minimal fixes in the main session, verify per the `SKILL.md` verification ladder, push targeted commits to the PR branch, and reply (`add_reply_to_pull_request_comment`) citing the fix commit SHA.
-2. **Reply to `dismiss` items**: post the concise `file:line` or test output disproof on the thread.
-3. **Escalate `ask` items**: invoke `ask_question` strictly in the main session with no active background subagents.
+1. **Apply thread `fix` items (`threads-only` or `drive`)**: implement the minimal fixes in the main session, verify per the `SKILL.md` verification ladder, push targeted commits to the PR branch, and reply (`add_reply_to_pull_request_comment`) citing the fix commit SHA.
+2. **Fix PR-caused CI failures (`drive` only)**: when Phase 1 identified CI failures introduced by this PR's diff, apply and verify the minimal fix on the PR branch and push before re-checking status. Skip unrelated CI checks in `threads-only`.
+3. **Reply to `dismiss` items (`threads-only` or `drive`)**: post the concise `file:line` or test output disproof on the thread.
+4. **Escalate `ask` items (`threads-only` or `drive`)**: invoke `ask_question` strictly in the main session with no active background subagents (or present one concise plain-text option list if `ask_question` is unavailable in the session).
 
 ## Guardrails
 

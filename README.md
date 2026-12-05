@@ -57,7 +57,7 @@ tests/
 Ask Gemini App to import `skills/pstack` from this repository (or upload the `skills/pstack` directory):
 
 1. Copy `skills/pstack/` into your Gemini App sandbox workspace at `skills/pstack/`.
-2. Persist with `skills:save_skill(skill_dir="skills/pstack")`.
+2. Persist with `skills:save_skill(skill_dir="<sandbox_workspace>/skills/pstack")` using the absolute path inside your sandbox workspace.
 3. Invoke in any complex engineering prompt by mentioning `pstack` or `poteto-mode`.
 
 ## Validation
