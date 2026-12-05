@@ -44,7 +44,7 @@ Full definitions and TypeScript type-discipline rules live in `references/princi
 
 | Upstream Concept | Gemini App Equivalent | Operational Rule |
 | :--- | :--- | :--- |
-| Todo list tool | `artifacts/planner/task.md` | Use `- [ ]`, `- [/]`, `- [x]` on 3+ step tasks. Keep `n/a: <reason>` items instead of dropping steps. |
+| Todo list tool | `artifacts/planner/task.md` | Single mutable session board across user turns, subagent/schedule wakeups, and compactions (`- [ ]`, `- [/]`, `- [x]`, or `n/a: <reason>`); `schedules:*` act strictly as stateless wake bells. |
 | `Task` subagent | `invoke_subagent` + `conversations:list` / `conversations:read` | Single-level async fan-out with isolated sandboxes. Fall back to inline phased execution when `invoke_subagent` is absent. |
 | Local repo + terminal | GitHub MCP + Sandbox VM (`execute_bash`) | Inspect and push branches statelessly via GitHub MCP; run repros, prototypes, and checks in `/tmp/pstack-verify/`. |
 | `AskQuestion` | `ask_question` | Main session only; never call inside subagents or while background subagents are active. Fall back to a concise plain-text option list when `ask_question` is unavailable. |
@@ -101,6 +101,6 @@ Specialized workflows under `references/workflows/`:
 - `references/workflows/reframe.md`: surface expert domain vocabulary (`Reframe`) or deepen task rigor (`Sharpen`)
 - `references/workflows/figure-it-out.md`: custom phased workflow with hypothesis loop for ambiguous initiatives
 - `references/workflows/benchmark-checklist.md`: 7-point audit for performance and evaluation numbers
-- `references/workflows/show-me-your-work.md`: append-only `decisions.tsv` audit log for long runs
+- `references/workflows/show-me-your-work.md`: persistent `task.md` session board, universal wakeup loop, and `decisions.tsv` audit log
 - `references/workflows/writing.md`: `Unslop` filter + Diataxis/Google/STE technical writing rules
 - `references/NOTICE.md`: MIT license notices and upstream version provenance
