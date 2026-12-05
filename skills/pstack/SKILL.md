@@ -1,6 +1,6 @@
 ---
 name: pstack
-description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, or asks for rigorous architectural design, root-cause bug investigation, adversarial code review (interrogate), blast-radius analysis, refactoring with equivalence proof, or structured multi-PR planning.
+description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, pstack init, pstack doctor, or asks to onboard/bootstrap a repository or run rigorous architectural design, root-cause bug investigation, adversarial code review (interrogate), blast-radius analysis, refactoring with equivalence proof, or structured multi-PR planning.
 ---
 # pstack
 
@@ -8,8 +8,8 @@ Rigorous AI-assisted engineering style adapted from Lauren Tan's `pstack` for Ge
 
 ## When to Use
 
-- The user invokes `pstack`, `poteto-mode`, or `/poteto-mode`.
-- Non-trivial architecture design, cross-module refactoring, root-cause debugging, performance investigation, blast-radius analysis, or adversarial review where unverified edits would create regressions.
+- The user invokes `pstack`, `poteto-mode`, `/poteto-mode`, `pstack init`, or `pstack doctor`.
+- Repository onboarding (`AGENTS.md` + memory card), `0 -> 1` repo scaffolding, non-trivial architecture design, cross-module refactoring, root-cause debugging, performance investigation, blast-radius analysis, or adversarial review where unverified edits would create regressions.
 - Skip this skill on simple factual lookups, single-line rewrites, or direct math/logic questions that need zero tools.
 
 ## Resource Loading Rules
@@ -103,4 +103,5 @@ Specialized workflows under `references/workflows/`:
 - `references/workflows/benchmark-checklist.md`: 7-point audit for performance and evaluation numbers
 - `references/workflows/show-me-your-work.md`: append-only `decisions.tsv` audit log for long runs
 - `references/workflows/writing.md`: `Unslop` filter + Diataxis/Google/STE technical writing rules
+- `references/workflows/init.md`: repo onboarding (`AGENTS.md` + memory card), `0 -> 1` scaffold bootstrap, and environment doctor
 - `references/NOTICE.md`: MIT license notices and upstream version provenance
