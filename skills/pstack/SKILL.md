@@ -29,7 +29,7 @@ All bundled files use paths relative to this skill's root directory. After loadi
 4. **Name data shapes before writing logic.** Across module or function boundaries, run `references/workflows/architect.md`. For contested designs or high-risk diffs, run `references/workflows/interrogate.md` or `references/workflows/blast-radius.md`.
 5. **Clean prose and structured writing.** Apply `references/workflows/writing.md` to replies, docs, commit messages, and PR bodies. Preserve `[Title](URL)` Markdown links, target-repository indentation conventions, and CJK punctuation. Never use em-dashes or horizontal rules.
 6. **Vet every benchmark number.** Before trusting or reporting a speedup, latency, or regression figure, check `references/workflows/benchmark-checklist.md`.
-7. **Maintain a session board and audit trail across turns and wakeups.** Whenever a run spans 3+ steps, `invoke_subagent` workers, `schedules:*` wakeups, or multiple PRs, load `references/workflows/show-me-your-work.md`: reconcile and update `artifacts/planner/task.md` on every user turn, wakeup, and post-compaction resume, and log key forks in `artifacts/planner/decisions.tsv`. Never expose raw `/working_dir/...` container paths to the user.
+7. **Maintain a session board and audit trail across turns and wakeups.** Whenever a run spans 3+ steps, `invoke_subagent` workers, `schedules:*` wakeups, or multiple PRs, load `references/workflows/show-me-your-work.md`: reconcile and update `artifacts/planner/task.md` on every user turn, scheduled wakeup, post-compaction resume, and after all dispatched subagents converge (deferring board updates while sibling subagents remain active), and log key forks in `artifacts/planner/decisions.tsv`. Never expose raw `/working_dir/...` container paths to the user.
 8. **Candor over sycophancy.** No is an acceptable answer. Push back directly with evidence when a premise is flawed, a scope addition does not earn its complexity, or a guard hides a root cause.
 
 ## Principles Index
@@ -60,7 +60,7 @@ Parent and child sessions do not share `/working_dir` files, and subagents canno
 
 - **When `invoke_subagent` is unavailable** (or the task touches 1 to 2 files): execute phases sequentially in the current session and run an independent verification script before finishing.
 - **When fanning out via `invoke_subagent`**: partition into non-overlapping slices, include today's date, exact repository/branch/commit SHA, and `@GitHub MCP Server` when GitHub reads are needed. Keep subagents read-only; perform final GitHub/Workspace writes from the main session after verifying outputs.
-- **Wakeup safety**: never emit `ask_question` or write-confirmation cards while waiting on active subagents, or completion wakeups will drop. On wakeup, check `conversations:list(only_return_subagents=true)` first.
+- **Wakeup safety**: never emit `ask_question` or write-confirmation cards while waiting on active subagents, or completion wakeups will drop. On `<Automated subagent execution update>`, call `conversations:list(only_return_subagents=true)` first; if any sibling subagent remains active, make no further tool calls and return the runtime wait token until all dispatched subagents complete.
 - **Inline Worker Contract** (paste verbatim into every `invoke_subagent` prompt):
 
 ```text

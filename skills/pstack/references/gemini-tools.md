@@ -19,7 +19,7 @@ Concrete runtime contracts, fallbacks, and verified platform quirks for executin
 
 - **Isolated sandboxes**: parent and child sessions do not share `/working_dir` files, and subagents cannot spawn nested subagents or choose custom model families.
 - **Single-writer boundary**: keep `invoke_subagent` workers strictly read-only (pasting the `SKILL.md` Worker Contract). Perform all GitHub mutations, `artifacts/planner/task.md` writes, `schedules:*` calls, and `skills:update_skill` calls in the main session.
-- **Convergence barrier**: never emit `ask_question` or write-confirmation cards while background subagents are active, or completion wakeups drop. On `<Automated subagent execution update>`, call `conversations:list(only_return_subagents=true)` first; if sibling subagents remain `CONVERSATION_STATUS_ACTIVE`, stop without extra tool calls and return the runtime's wait token.
+- **Convergence barrier**: never emit `ask_question` or write-confirmation cards while background subagents are active, or completion wakeups drop. On `<Automated subagent execution update>`, call `conversations:list(only_return_subagents=true)` first; if any sibling subagent remains `CONVERSATION_STATUS_ACTIVE`, stop with no further tool calls and return the runtime wait token (deferring `view_file`/`write_to_file` board reconciliation until zero subagents remain active, since completed subagent transcripts remain readable via `conversations:read`).
 
 ## 4. Sandbox VM, Paths & Network Taint
 
@@ -29,9 +29,9 @@ Concrete runtime contracts, fallbacks, and verified platform quirks for executin
 
 ## 5. Persistent Session Board & Email Schedules
 
-- **Mutable state on disk, schedules as stateless bells**: keep mutable checklists and PR state in `artifacts/planner/task.md` (`references/workflows/show-me-your-work.md`), because `schedules:create_*` and `schedules:update_*` are blocked inside `<Automated scheduled action execution>` turns while `view_file`, `write_to_file`, `schedules:list`, and `schedules:mark_completed` remain available.
+- **Mutable state on disk, schedules as stateless bells**: keep mutable checklists, PR targets, and cleanup gates in `artifacts/planner/task.md` (`references/workflows/show-me-your-work.md`), because `schedules:create_*` and `schedules:update_*` are blocked inside `<Automated scheduled action execution>` turns while `view_file`, `write_to_file`, `schedules:list`, and `schedules:mark_completed` remain available.
 - **Schedule metadata contract**: `schedules:create_*` titles must be concise (at most 5 words, no punctuation). Pass `channels=["GEMINI_APP"]` and `statuses=["CONVERSATION_STATUS_ACTIVE"]` if falling back to `conversations:list` to confirm the current session ID.
-- **Recall-first email filters**: prefer broad, reliable `subject:` matching (for example `from:notifications@github.com -cc:push@noreply.github.com subject:("<owner>/<repo>" "PR #<N>")`) over fragile negative or burst-suppression clauses that risk dropping real notifications. Never shrink filters on partial merges; `[x]` rows on `task.md` skip cleanly, and `schedules:mark_completed` retires the watcher once all tracked targets finish.
+- **Recall-first email filters & fail-closed retirement**: prefer broad, reliable `subject:` matching (for example `from:notifications@github.com -cc:push@noreply.github.com subject:("<owner>/<repo>" "PR #<N>")` or `subject:"<owner>/<repo>"`) over fragile negative or burst-suppression clauses that risk dropping real notifications. Never shrink filters on partial merges; `[x]` rows on `task.md` skip cleanly. Only call `schedules:mark_completed` after all four fail-closed preconditions and the explicit `## Session Cleanup Gates` target check in `references/workflows/show-me-your-work.md` pass.
 
 ## 6. Durable Memory & Multi-File Skills
 
