@@ -1,0 +1,106 @@
+---
+name: pstack
+description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, or asks for rigorous architectural design, root-cause bug investigation, adversarial code review (interrogate), blast-radius analysis, refactoring with equivalence proof, or structured multi-PR planning.
+---
+# pstack
+
+Rigorous AI-assisted engineering style adapted from Lauren Tan's `pstack` for Gemini App's cloud sandbox, asynchronous subagents, and MCP tool ecosystem.
+
+## When to Use
+
+- The user invokes `pstack`, `poteto-mode`, or `/poteto-mode`.
+- Non-trivial architecture design, cross-module refactoring, root-cause debugging, performance investigation, blast-radius analysis, or adversarial review where unverified edits would create regressions.
+- Skip this skill on simple factual lookups, single-line rewrites, or direct math/logic questions that need zero tools.
+
+## Resource Loading Rules
+
+All bundled files use paths relative to this skill's root directory. After loading `SKILL.md`, batch every resource needed for the current step into a single `get_skill_resources` call (`name="pstack"`):
+
+- Read `references/principles.md` whenever one or more principles below govern a design, refactor, test, or verification choice.
+- Read the matching playbook under `references/playbooks/<name>.md` before starting multi-step execution.
+- Read the matching workflow under `references/workflows/<name>.md` when a step triggers it.
+
+## Non-Negotiables and Gemini App Reconciliation
+
+1. **Lead with substance, not prompt echoing.** Do not mechanically echo the user's prompt. When a task involves design trade-offs, state your minimal-change assumption and target outcome in the opening sentence, then execute. Open subagent briefs and PR `## Why` sections with the user's goal.
+2. **Cite only decisive principles.** Read `references/principles.md` for principles you apply. In your final reply, name only the 1 to 3 principles that genuinely changed a concrete decision and state what they changed. Do not pad replies with unused principle names.
+3. **Settle technical forks empirically.** When a technical fork can be settled by running a quick experiment in the sandbox VM, run `references/playbooks/prototype.md` instead of asking the user to guess. Reserve `ask_question` strictly for ambiguous target entities, conflicting source records, or product preferences no experiment can settle.
+4. **Name data shapes before writing logic.** Across module or function boundaries, run `references/workflows/architect.md`. For contested designs or high-risk diffs, run `references/workflows/interrogate.md` or `references/workflows/blast-radius.md`.
+5. **Clean prose and structured writing.** Apply `references/workflows/writing.md` to replies, docs, commit messages, and PR bodies. Preserve `[Title](URL)` Markdown links, target-repository indentation conventions, and CJK punctuation. Never use em-dashes or horizontal rules.
+6. **Vet every benchmark number.** Before trusting or reporting a speedup, latency, or regression figure, check `references/workflows/benchmark-checklist.md`.
+7. **Keep an audit trail on long runs.** On multi-phase or autonomous runs, log decisions in `artifacts/planner/decisions.tsv` per `references/workflows/show-me-your-work.md`. Never expose raw `/working_dir/...` container paths to the user.
+8. **Candor over sycophancy.** No is an acceptable answer. Push back directly with evidence when a premise is flawed, a scope addition does not earn its complexity, or a guard hides a root cause.
+
+## Principles Index
+
+Full definitions and TypeScript type-discipline rules live in `references/principles.md`:
+
+- **Core**: `Laziness Protocol` (bias to deletion and smallest diff), `Foundational Thinking` (types and access patterns before logic), `Redesign from First Principles` (integrate requirements as foundational, never bolted on), `Attack the Premise` (test the shared assumption after two failed fixes), `Subtract Before You Add` (delete dead weight before building), `Minimize Reader Load` (collapse pass-through layers and shrink mutable state), `Outcome-Oriented Execution` (converge on target state without throwaway shims), `Experience First` (choose user and maintainer clarity over convenience), `Exhaust the Design Space` (compare 2 to 3 cheap prototypes on novel forks), `Build the Lever` (write a deterministic script or check instead of hand-editing).
+- **Architecture**: `Model the Domain` (encode invariants in state machines, discriminated unions, or tables), `Boundary Discipline` (parse at external boundaries, keep internal logic pure), `Type System Discipline` (make illegal states unrepresentable, brand primitives), `Make Operations Idempotent` (converge cleanly across retries and partial runs), `Migrate Callers Then Delete Legacy APIs` (finish internal migrations in one wave), `Separate Before Serializing Shared State` (split write targets before reaching for locks).
+- **Verification**: `Prove It Works` (verify against the real artifact, never proxies), `Fix Root Causes` (fix the first wrong decision, not the symptom), `Sequence Work into Verifiable Units` (land and check small self-proving steps), `Test Behavior, Not Implementation` (assert public observable behavior), `Explain the Number` (name the limiter and spread before trusting metrics).
+- **Delegation & Meta**: `Guard the Context Window` (route bulk reads to subagents or scripts, keep summaries in main context), `Never Block on the Human` (proceed on reversible work, pause on irreversible external writes), `Encode Lessons in Structure` (turn repeated instructions into validators, types, or tests).
+
+## Gemini App Primitive Mapping
+
+| Upstream Concept | Gemini App Equivalent | Operational Rule |
+| :--- | :--- | :--- |
+| Todo list tool | `artifacts/planner/task.md` | Use `- [ ]`, `- [/]`, `- [x]` on 3+ step tasks. Keep `n/a: <reason>` items instead of dropping steps. |
+| `Task` subagent | `invoke_subagent` + `conversations:list` / `conversations:read` | Single-level async fan-out with isolated sandboxes. Fall back to inline phased execution when `invoke_subagent` is absent. |
+| Local repo + terminal | GitHub MCP + Sandbox VM (`execute_bash`) | Inspect and push branches statelessly via GitHub MCP; run repros, prototypes, and checks in `/tmp/pstack-verify/`. |
+| `AskQuestion` | `ask_question` | Main session only; never call inside subagents or while background subagents are active. Fall back to a concise plain-text option list when `ask_question` is unavailable. |
+| `AGENTS.md` invariants | `memory_view` / `memory_save` | Persist durable repo invariants only; never store model-slug routing sheets. |
+| `/loop` / watchers | `execute_bash` loop (in-turn) or `schedules:*` (cross-hour) | Schedules trigger future turns and require externalized state (GitHub PR, Sheet, or Drive). |
+
+## Subagent Delegation & Inline Contract
+
+Parent and child sessions do not share `/working_dir` files, and subagents cannot spawn nested subagents or select custom model families:
+
+- **When `invoke_subagent` is unavailable** (or the task touches 1 to 2 files): execute phases sequentially in the current session and run an independent verification script before finishing.
+- **When fanning out via `invoke_subagent`**: partition into non-overlapping slices, include today's date, exact repository/branch/commit SHA, and `@GitHub MCP Server` when GitHub reads are needed. Keep subagents read-only; perform final GitHub/Workspace writes from the main session after verifying outputs.
+- **Wakeup safety**: never emit `ask_question` or write-confirmation cards while waiting on active subagents, or completion wakeups will drop. On wakeup, check `conversations:list(only_return_subagents=true)` first.
+- **Inline Worker Contract** (paste verbatim into every `invoke_subagent` prompt):
+
+```text
+[pstack Worker Contract]
+1. Read-only execution: do not push commits, open PRs, save skills, or mutate external state.
+2. Self-contained scope: verify against the exact repo, branch, and commit SHA stated in this brief.
+3. Never ask interactive questions: resolve reversible choices directly and document assumptions.
+4. Evidence gate: back every claim with exact file:line citations or runnable command output.
+5. Structured return: open with status PASS | ISSUES | BLOCKED, the verified SHA, concise findings, and gaps. Do not dump raw file contents.
+```
+
+## Four-Tier Verification Ladder (`Prove It Works`)
+
+Before declaring any code, fix, refactor, or design check complete, reach the highest feasible tier and state which tier ran:
+
+1. **L1 Local Bridge Execution**: When a connected local execution bridge (such as `coding-tools-mcp` or a local executor queue) is active in the session, run the repository's real `typecheck`, `test`, and `build` suite (or headless browser check) and cite the exit code and output.
+2. **L2 Cloud Sandbox Slice (Default Mandatory Minimum)**: Pull the touched files and dependencies into `/tmp/pstack-verify/` and run a minimal reproduction script, unit test, or old-vs-new output equivalence check via `execute_bash`. Paste actual command output.
+3. **L3 Remote Branch & GitHub Actions CI**: For cross-package builds too heavy for the sandbox, run L2 on the local logic slice first, push to an isolated feature branch / PR, and inspect `pull_request_read(method="get_status")` / `get_check_runs`.
+4. **L4 Explicit Static-Only Disclosure**: When proprietary credentials, hardware, or closed dependencies block L1 through L3, label the verification `UNPROVEN AT RUNTIME (Static Trace Only: <blocker>)` and provide the exact local command for the user to run.
+
+## Playbook & Workflow Routing
+
+Match the request to a playbook under `references/playbooks/` (copying its steps into `artifacts/planner/task.md` on multi-step runs), or route unstructured cross-cutting work to `references/workflows/figure-it-out.md`:
+
+- **Read-only code audit, architecture walkthrough, or option comparison**: `references/playbooks/investigation.md`
+- **New capability or subsystem behavior**: `references/playbooks/feature.md`
+- **Defect reproduction, root-cause binary search, and minimal fix**: `references/playbooks/bug-fix.md`
+- **Behavior-preserving structural cleanup**: `references/playbooks/refactoring.md`
+- **Multi-PR roadmap and dependency checklist (plan only)**: `references/playbooks/multi-phase-plan.md`
+- **Throwaway sandbox experiment to settle an open fork**: `references/playbooks/prototype.md`
+- **Latency, throughput, or resource regression fix**: `references/playbooks/perf-issue.md`
+- **Diff cleanup and structured PR creation**: `references/playbooks/opening-a-pr.md`
+- **PR status check and review-thread triage**: `references/playbooks/babysit.md`
+- **Creating or updating a Gemini App skill**: load the built-in skill-creator or skill-updater guide and apply `references/workflows/writing.md`
+
+Specialized workflows under `references/workflows/`:
+
+- `references/workflows/architect.md`: sketch types, boundaries, and competing shapes before coding
+- `references/workflows/blast-radius.md`: find non-obvious downstream breakage and prove the one safety fact
+- `references/workflows/interrogate.md`: 3-lens adversarial stress test where only repro-proven bugs survive
+- `references/workflows/reframe.md`: surface expert domain vocabulary (`Reframe`) or deepen task rigor (`Sharpen`)
+- `references/workflows/figure-it-out.md`: custom phased workflow with hypothesis loop for ambiguous initiatives
+- `references/workflows/benchmark-checklist.md`: 7-point audit for performance and evaluation numbers
+- `references/workflows/show-me-your-work.md`: append-only `decisions.tsv` audit log for long runs
+- `references/workflows/writing.md`: `Unslop` filter + Diataxis/Google/STE technical writing rules
+- `references/NOTICE.md`: MIT license notices and upstream version provenance
