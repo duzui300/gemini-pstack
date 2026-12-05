@@ -109,7 +109,6 @@ class ValidateSkillTests(unittest.TestCase):
             orphan_b = copy_dir / "references" / "workflows" / "orphan-b.md"
             orphan_a.write_text("# Orphan A\n\nSee `references/workflows/orphan-b.md`.\n", encoding="utf-8")
             orphan_b.write_text("# Orphan B\n\nSee `references/workflows/orphan-a.md`.\n", encoding="utf-8")
-            (copy_dir / "references" / "escape.md").symlink_to(orphan_a)
 
             # 2. NOTICE.md still catches ~/.cursor while allowing the verified /deslop URL
             notice = copy_dir / "references" / "NOTICE.md"
@@ -140,7 +139,6 @@ class ValidateSkillTests(unittest.TestCase):
             self.assertTrue(any("~/.cursor" in e for e in errs), errs)
             self.assertTrue(any("orphan-a.md" in e for e in errs), errs)
             self.assertTrue(any("orphan-b.md" in e for e in errs), errs)
-            self.assertTrue(any("symlinks are not allowed" in e for e in errs), errs)
 
     def test_does_not_read_external_symlinked_principles_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -150,7 +148,12 @@ class ValidateSkillTests(unittest.TestCase):
             shutil.copytree(SKILL_DIR, copy_dir)
             principles = copy_dir / "references" / "principles.md"
             principles.unlink()
-            principles.symlink_to(outside)
+            try:
+                principles.symlink_to(outside)
+            except OSError as exc:
+                if getattr(exc, "winerror", None) == 1314:
+                    self.skipTest("Windows non-admin environment lacks symlink privilege")
+                raise
 
             errs = validate_skill_dir(copy_dir)
             self.assertTrue(any("symlink" in e for e in errs), errs)
@@ -216,6 +219,7 @@ class ValidateSkillTests(unittest.TestCase):
                 self.assertEqual(len(cols), 6)
                 self.assertTrue(cols[2].startswith("'"), cols[2])
 
+
     def test_invalid_utf8_still_reports_broken_paths_in_same_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             copy_dir = Path(tmp) / "pstack"
@@ -230,6 +234,54 @@ class ValidateSkillTests(unittest.TestCase):
             errs = validate_skill_dir(copy_dir)
             self.assertTrue(any("invalid UTF-8 encoding" in e for e in errs), errs)
             self.assertTrue(any("missing 'references/' prefix" in e and "playbooks/missing.md" in e for e in errs), errs)
+
+    def test_rejects_symlink_inside_skill_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            copy_dir = Path(tmp) / "pstack"
+            shutil.copytree(SKILL_DIR, copy_dir)
+            target = copy_dir / "references" / "NOTICE.md"
+            try:
+                (copy_dir / "references" / "escape.md").symlink_to(target)
+            except OSError as exc:
+                if getattr(exc, "winerror", None) == 1314:
+                    self.skipTest("Windows non-admin environment lacks symlink privilege")
+                raise
+            errs = validate_skill_dir(copy_dir)
+            self.assertTrue(any("symlinks are not allowed" in e for e in errs), errs)
+
+    def test_invalid_utf8_in_skill_md_and_principles_md_never_crashes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            copy_dir = Path(tmp) / "pstack"
+            shutil.copytree(SKILL_DIR, copy_dir)
+            skill_md = copy_dir / "SKILL.md"
+            skill_md.write_bytes(skill_md.read_bytes() + b"\n\xff\n")
+            principles_md = copy_dir / "references" / "principles.md"
+            principles_md.write_bytes(principles_md.read_bytes() + b"\n\xfe\n")
+            errs = validate_skill_dir(copy_dir)
+            self.assertEqual(sum(1 for e in errs if "SKILL.md: invalid UTF-8 encoding" in e), 1, errs)
+            self.assertEqual(sum(1 for e in errs if "references/principles.md: invalid UTF-8 encoding" in e), 1, errs)
+
+    def test_external_urls_with_workflows_segment_do_not_false_positive_and_frontmatter_scalars_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            copy_dir = Path(tmp) / "pstack"
+            shutil.copytree(SKILL_DIR, copy_dir)
+            notice = copy_dir / "references" / "NOTICE.md"
+            notice.write_text(
+                notice.read_text(encoding="utf-8")
+                + "\nUpstream workflow: https://github.com/org/repo/blob/main/workflows/ci.yml\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(validate_skill_dir(copy_dir), [])
+
+        for bad_val in ("unquoted: mapping", "value # comment", "@directive", '"unclosed', '"bad " quote"', "'bad ' quote'"):
+            raw = f"---\nname: pstack\ndescription: {bad_val}\n---\n# pstack\n"
+            _, _, _, errs = parse_frontmatter(raw)
+            self.assertTrue(len(errs) > 0, (bad_val, errs))
+
+        good_quoted = '---\nname: pstack\ndescription: "Valid: description with \\"escaped\\" quotes # ok"\n---\n# pstack\n'
+        fields, _, _, errs = parse_frontmatter(good_quoted)
+        self.assertEqual(errs, [])
+        self.assertEqual(fields["description"], 'Valid: description with "escaped" quotes # ok')
 
 
 if __name__ == "__main__":

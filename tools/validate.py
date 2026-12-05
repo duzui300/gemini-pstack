@@ -29,6 +29,8 @@ BARE_SUBDIR_REF_RE = re.compile(r"(?<!references/)(?<![A-Za-z0-9_-])((?:playbook
 TEMPLATE_PLACEHOLDER_RE = re.compile(r"references/(?:playbooks|workflows)/<name>\.md")
 INLINE_CODE_RE = re.compile(r"(`+)([^`]|(?<!`)\1(?!`))*?\1")
 MD_LINK_DEST_RE = re.compile(r"\]\([^)]*\)")
+EXTERNAL_URL_RE = re.compile(r"https?://\S+")
+UNESCAPED_DQ_RE = re.compile(r'(?<!\\)(?:\\\\)*"')
 HEADING_H2_RE = re.compile(r"^##\s+(.+?)\s*$")
 HEADING_H3_RE = re.compile(r"^###\s+(.+?)\s*$")
 
@@ -117,8 +119,36 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], list[str], int, list[s
         if YAML_BLOCK_SCALAR_RE.match(val):
             errors.append(f"SKILL.md:{line_no}: YAML block scalar {val!r} is not supported in frontmatter")
             continue
-        if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
-            val = val[1:-1]
+        if val.startswith('"'):
+            if len(val) < 2 or not val.endswith('"'):
+                errors.append(f"SKILL.md:{line_no}: unclosed double-quoted scalar {val!r}")
+                continue
+            inner = val[1:-1]
+            trailing_bs = len(inner) - len(inner.rstrip("\\"))
+            if trailing_bs % 2 == 1 or UNESCAPED_DQ_RE.search(inner):
+                errors.append(f"SKILL.md:{line_no}: unescaped quote inside double-quoted scalar {val!r}")
+                continue
+            val = inner.replace('\\"', '"').replace("\\\\", "\\")
+        elif val.startswith("'"):
+            if len(val) < 2 or not val.endswith("'"):
+                errors.append(f"SKILL.md:{line_no}: unclosed single-quoted scalar {val!r}")
+                continue
+            inner = val[1:-1]
+            if "'" in inner.replace("''", ""):
+                errors.append(f"SKILL.md:{line_no}: unescaped quote inside single-quoted scalar {val!r}")
+                continue
+            val = inner.replace("''", "'")
+        elif val:
+            if val[0] in ("@", "`", "[", "{", "!", "&", "*", "%"):
+                errors.append(
+                    f"SKILL.md:{line_no}: unquoted YAML indicator at start of scalar {val!r}; wrap value in quotes"
+                )
+                continue
+            if ": " in val or val.endswith(":") or " #" in val or "\t#" in val:
+                errors.append(
+                    f"SKILL.md:{line_no}: unquoted ': ' or ' #' in scalar {val!r}; wrap value in quotes"
+                )
+                continue
         if key in fields:
             errors.append(f"SKILL.md:{line_no}: duplicate frontmatter key {key!r}")
         fields[key] = val
@@ -354,11 +384,20 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
     md_files, walk_errors = collect_skill_files(resolved_root)
     errors: list[str] = list(walk_errors)
 
+    def read_utf8_safe(target_path: Path, rel_label: str) -> str:
+        try:
+            return target_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            errors.append(f"{rel_label}: invalid UTF-8 encoding: {exc}")
+            return target_path.read_text(encoding="utf-8", errors="replace")
+
     skill_md = resolved_root / "SKILL.md"
     if not skill_md.is_file() or skill_md.is_symlink():
         return errors + [f"Missing required SKILL.md in {skill_dir}"]
 
-    raw_skill = skill_md.read_text(encoding="utf-8")
+    decoded_texts: dict[Path, str] = {}
+    raw_skill = read_utf8_safe(skill_md, "SKILL.md")
+    decoded_texts[skill_md.resolve()] = raw_skill
     all_lines = raw_skill.splitlines()
     if len(all_lines) >= 500:
         errors.append(f"SKILL.md has {len(all_lines)} lines (must be < 500)")
@@ -403,12 +442,13 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
     edges: dict[Path, set[Path]] = {p.resolve(): set() for p in md_files}
 
     for md_file in md_files:
+        resolved_md = md_file.resolve()
         rel = md_file.relative_to(resolved_root).as_posix()
-        try:
-            text = md_file.read_text(encoding="utf-8")
-        except UnicodeDecodeError as exc:
-            errors.append(f"{rel}: invalid UTF-8 encoding: {exc}")
-            text = md_file.read_text(encoding="utf-8", errors="replace")
+        if resolved_md in decoded_texts:
+            text = decoded_texts[resolved_md]
+        else:
+            text = read_utf8_safe(md_file, rel)
+            decoded_texts[resolved_md] = text
         lines = text.splitlines()
 
         if rel != "SKILL.md":
@@ -444,7 +484,8 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
             for bs_match in BACKSLASH_REF_RE.finditer(cleaned_line):
                 errors.append(f"{rel}:{line_no}: Windows backslash path not allowed {bs_match.group(1)!r}")
 
-            for bare_match in BARE_SUBDIR_REF_RE.finditer(cleaned_line):
+            no_url_line = EXTERNAL_URL_RE.sub("", MD_LINK_DEST_RE.sub("]()", cleaned_line))
+            for bare_match in BARE_SUBDIR_REF_RE.finditer(no_url_line):
                 errors.append(f"{rel}:{line_no}: missing 'references/' prefix on path {bare_match.group(1)!r}")
 
             for match in REF_PATH_RE.finditer(cleaned_line):
@@ -496,7 +537,9 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
         if not resolved_principles.is_relative_to(resolved_root):
             errors.append("references/principles.md: resolved path escapes skill root")
         else:
-            p_text = resolved_principles.read_text(encoding="utf-8")
+            p_text = decoded_texts.get(resolved_principles)
+            if p_text is None:
+                p_text = read_utf8_safe(resolved_principles, "references/principles.md")
             found_headings = [
                 m.group(1)
                 for _, line, is_fence in iter_unfenced_lines(p_text.splitlines())

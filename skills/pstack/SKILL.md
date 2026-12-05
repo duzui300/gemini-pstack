@@ -47,7 +47,7 @@ Full definitions and TypeScript type-discipline rules live in `references/princi
 | Todo list tool | `artifacts/planner/task.md` | Use `- [ ]`, `- [/]`, `- [x]` on 3+ step tasks. Keep `n/a: <reason>` items instead of dropping steps. |
 | `Task` subagent | `invoke_subagent` + `conversations:list` / `conversations:read` | Single-level async fan-out with isolated sandboxes. Fall back to inline phased execution when `invoke_subagent` is absent. |
 | Local repo + terminal | GitHub MCP + Sandbox VM (`execute_bash`) | Inspect and push branches statelessly via GitHub MCP; run repros, prototypes, and checks in `/tmp/pstack-verify/`. |
-| `AskQuestion` | `ask_question` | Main session only; never call inside subagents or while background subagents are active. |
+| `AskQuestion` | `ask_question` | Main session only; never call inside subagents or while background subagents are active. Fall back to a concise plain-text option list when `ask_question` is unavailable. |
 | `AGENTS.md` invariants | `memory_view` / `memory_save` | Persist durable repo invariants only; never store model-slug routing sheets. |
 | `/loop` / watchers | `execute_bash` loop (in-turn) or `schedules:*` (cross-hour) | Schedules trigger future turns and require externalized state (GitHub PR, Sheet, or Drive). |
 
