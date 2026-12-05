@@ -49,7 +49,7 @@ Full definitions and TypeScript type-discipline rules live in `references/princi
 | Local repo + terminal | GitHub MCP + Sandbox VM (`execute_bash`) | Inspect and push branches statelessly via GitHub MCP; run repros, prototypes, and checks in `/tmp/pstack-verify/`. |
 | `AskQuestion` | `ask_question` | Main session only; never call inside subagents or while background subagents are active. Fall back to a concise plain-text option list when `ask_question` is unavailable. |
 | `AGENTS.md` invariants | `memory_view` / `memory_save` | Persist durable repo invariants only; never store model-slug routing sheets. |
-| `/loop` / watchers | `execute_bash` loop (in-turn) or `schedules:*` (cross-hour) | Schedules trigger future turns and require externalized state (GitHub PR, Sheet, or Drive). |
+| `/loop` / watchers | `execute_bash` loop (in-turn) or `schedules:create_email_based` / `schedules:*` | Scope PR email watchers strictly to PRs submitted by the current session (unless user specifies others); retire via `schedules:mark_completed` on merge/close. |
 
 ## Subagent Delegation & Inline Contract
 
@@ -89,8 +89,8 @@ Match the request to a playbook under `references/playbooks/` (copying its steps
 - **Multi-PR roadmap and dependency checklist (plan only)**: `references/playbooks/multi-phase-plan.md`
 - **Throwaway sandbox experiment to settle an open fork**: `references/playbooks/prototype.md`
 - **Latency, throughput, or resource regression fix**: `references/playbooks/perf-issue.md`
-- **Diff cleanup and structured PR creation**: `references/playbooks/opening-a-pr.md`
-- **PR status check and review-thread triage**: `references/playbooks/babysit.md`
+- **Diff cleanup, structured PR creation, and per-session PR email watcher setup**: `references/playbooks/opening-a-pr.md`
+- **PR status check, review-thread triage, and session-scoped email watcher wakeup**: `references/playbooks/babysit.md`
 - **Creating or updating a Gemini App skill**: load the built-in skill-creator or skill-updater guide and apply `references/workflows/writing.md`
 
 Specialized workflows under `references/workflows/`:
