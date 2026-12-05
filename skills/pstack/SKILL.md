@@ -18,7 +18,7 @@ All bundled files use paths relative to this skill's root directory. After loadi
 
 - Read `references/principles.md` whenever one or more principles below govern a design, refactor, test, or verification choice.
 - Read the matching playbook under `references/playbooks/<name>.md` before starting multi-step execution.
-- Read the matching workflow under `references/workflows/<name>.md` when a routing rule or playbook step triggers it.
+- Read the matching workflow under `references/workflows/<name>.md` whenever a routing rule, non-negotiable rule, or any step references it.
 
 ## Non-Negotiables and Gemini App Reconciliation
 
