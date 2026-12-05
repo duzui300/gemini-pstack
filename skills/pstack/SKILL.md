@@ -28,7 +28,7 @@ All bundled files use paths relative to this skill's root directory. After loadi
 4. **Name data shapes before writing logic.** Across module or function boundaries, run `references/workflows/architect.md`. For contested designs or high-risk diffs, run `references/workflows/interrogate.md` or `references/workflows/blast-radius.md`.
 5. **Clean prose and structured writing.** Apply `references/workflows/writing.md` to replies, docs, commit messages, and PR bodies. Preserve `[Title](URL)` Markdown links, target-repository indentation conventions, and CJK punctuation. Never use em-dashes or horizontal rules.
 6. **Vet every benchmark number.** Before trusting or reporting a speedup, latency, or regression figure, check `references/workflows/benchmark-checklist.md`.
-7. **Keep an audit trail on long runs.** On multi-phase or autonomous runs, log decisions in `artifacts/planner/decisions.tsv` per `references/workflows/show-me-your-work.md`. Never expose raw `/working_dir/...` container paths to the user.
+7. **Maintain a session board and audit trail across turns and wakeups.** Whenever a run spans 3+ steps, `invoke_subagent` workers, `schedules:*` wakeups, or multiple PRs, load `references/workflows/show-me-your-work.md`: reconcile and update `artifacts/planner/task.md` on every user turn, wakeup, and post-compaction resume, and log key forks in `artifacts/planner/decisions.tsv`. Never expose raw `/working_dir/...` container paths to the user.
 8. **Candor over sycophancy.** No is an acceptable answer. Push back directly with evidence when a premise is flawed, a scope addition does not earn its complexity, or a guard hides a root cause.
 
 ## Principles Index
@@ -44,7 +44,7 @@ Full definitions and TypeScript type-discipline rules live in `references/princi
 
 | Upstream Concept | Gemini App Equivalent | Operational Rule |
 | :--- | :--- | :--- |
-| Todo list tool | `artifacts/planner/task.md` | Use `- [ ]`, `- [/]`, `- [x]` on 3+ step tasks. Keep `n/a: <reason>` items instead of dropping steps. |
+| Todo list tool | `artifacts/planner/task.md` | Single mutable session board across user turns, subagent/schedule wakeups, and compactions (`- [ ]`, `- [/]`, `- [x]`, or `n/a: <reason>`); `schedules:*` act strictly as stateless wake bells. |
 | `Task` subagent | `invoke_subagent` + `conversations:list` / `conversations:read` | Single-level async fan-out with isolated sandboxes. Fall back to inline phased execution when `invoke_subagent` is absent. |
 | Local repo + terminal | GitHub MCP + Sandbox VM (`execute_bash`) | Inspect and push branches statelessly via GitHub MCP; run repros, prototypes, and checks in `/tmp/pstack-verify/`. |
 | `AskQuestion` | `ask_question` | Main session only; never call inside subagents or while background subagents are active. Fall back to a concise plain-text option list when `ask_question` is unavailable. |
@@ -102,7 +102,7 @@ Specialized workflows under `references/workflows/`:
 - `references/workflows/reframe.md`: surface expert domain vocabulary (`Reframe`) or deepen task rigor (`Sharpen`)
 - `references/workflows/figure-it-out.md`: custom phased workflow with hypothesis loop for ambiguous initiatives
 - `references/workflows/benchmark-checklist.md`: 7-point audit for performance and evaluation numbers
-- `references/workflows/show-me-your-work.md`: append-only `decisions.tsv` audit log for long runs
+- `references/workflows/show-me-your-work.md`: persistent `task.md` session board, universal wakeup loop, and `decisions.tsv` audit log
 - `references/workflows/writing.md`: `Unslop` filter + Diataxis/Google/STE technical writing rules
 - `references/workflows/init.md`: repo onboarding (`AGENTS.md` + memory card), `0 -> 1` scaffold bootstrap, and environment doctor
 - `references/NOTICE.md`: MIT license notices and upstream version provenance
