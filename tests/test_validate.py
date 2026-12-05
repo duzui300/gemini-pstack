@@ -120,7 +120,7 @@ class ValidateSkillTests(unittest.TestCase):
             skill_md.write_text(
                 skill_md.read_text(encoding="utf-8")
                 + "\nSee `references/workflows/missing.md`, `./references/principles.md`, `../principles.md`, "
-                "`references/playbooks/..`, `references/../../outside.md<x>`, `references\\playbooks\\feature.md`, and `playbooks/feature.md`.\n"
+                "`references/playbooks/..`, `references/../../outside.md<x>`, `skills\\pstack\\references\\playbooks\\feature.md`, `.\\references\\principles.md`, `./playbooks/feature.md`, `/workflows/writing.md`, and `playbooks/feature`.\n"
                 "\n```text\nreferences/workflows/fenced-missing.md\n```\n",
                 encoding="utf-8",
             )
@@ -131,8 +131,11 @@ class ValidateSkillTests(unittest.TestCase):
             self.assertTrue(any("../principles.md" in e for e in errs), errs)
             self.assertTrue(any("references/playbooks/.." in e for e in errs), errs)
             self.assertTrue(any("outside.md" in e for e in errs), errs)
-            self.assertTrue(any("backslash path" in e for e in errs), errs)
-            self.assertTrue(any("missing 'references/' prefix" in e for e in errs), errs)
+            self.assertTrue(any(r"skills\\pstack\\references\\playbooks\\feature.md" in e for e in errs), errs)
+            self.assertTrue(any(r".\\references\\principles.md" in e for e in errs), errs)
+            self.assertTrue(any("playbooks/feature.md" in e and "missing 'references/' prefix" in e for e in errs), errs)
+            self.assertTrue(any("workflows/writing.md" in e and "missing 'references/' prefix" in e for e in errs), errs)
+            self.assertTrue(any("playbooks/feature'" in e and "missing 'references/' prefix" in e for e in errs), errs)
             self.assertTrue(any("fenced-missing.md" in e for e in errs), errs)
             self.assertTrue(any("~/.cursor" in e for e in errs), errs)
             self.assertTrue(any("orphan-a.md" in e for e in errs), errs)
@@ -212,6 +215,21 @@ class ValidateSkillTests(unittest.TestCase):
                 cols = row.split("\t")
                 self.assertEqual(len(cols), 6)
                 self.assertTrue(cols[2].startswith("'"), cols[2])
+
+    def test_invalid_utf8_still_reports_broken_paths_in_same_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            copy_dir = Path(tmp) / "pstack"
+            shutil.copytree(SKILL_DIR, copy_dir)
+            bad = copy_dir / "references" / "workflows" / "bad-utf8.md"
+            bad.write_bytes(b"# Bad\n\nSee `playbooks/missing.md` \xff\n")
+            skill_md = copy_dir / "SKILL.md"
+            skill_md.write_text(
+                skill_md.read_text(encoding="utf-8") + "\n- `references/workflows/bad-utf8.md`\n",
+                encoding="utf-8",
+            )
+            errs = validate_skill_dir(copy_dir)
+            self.assertTrue(any("invalid UTF-8 encoding" in e for e in errs), errs)
+            self.assertTrue(any("missing 'references/' prefix" in e and "playbooks/missing.md" in e for e in errs), errs)
 
 
 if __name__ == "__main__":

@@ -24,8 +24,8 @@ REF_PATH_RE = re.compile(
     r"(?<![A-Za-z0-9_./-])((?:skills/pstack/|\./)?references/[A-Za-z0-9_./-]+)"
 )
 PARENT_REL_PATH_RE = re.compile(r"(?<![A-Za-z0-9_./-])(\.\./[A-Za-z0-9_./-]+)")
-BACKSLASH_REF_RE = re.compile(r"(?<![A-Za-z0-9_.\\-])((?:references|playbooks|workflows)\\[A-Za-z0-9_.\\-]+)")
-BARE_SUBDIR_REF_RE = re.compile(r"(?<![A-Za-z0-9_./-])((?:playbooks|workflows)/[A-Za-z0-9_.-]+\.md)")
+BACKSLASH_REF_RE = re.compile(r"(?<![A-Za-z0-9_])((?:[A-Za-z0-9_.-]+\\)*(?:references|playbooks|workflows)\\[A-Za-z0-9_.\\-]+)")
+BARE_SUBDIR_REF_RE = re.compile(r"(?<!references/)(?<![A-Za-z0-9_-])((?:playbooks|workflows)/[A-Za-z0-9_./-]+)")
 TEMPLATE_PLACEHOLDER_RE = re.compile(r"references/(?:playbooks|workflows)/<name>\.md")
 INLINE_CODE_RE = re.compile(r"(`+)([^`]|(?<!`)\1(?!`))*?\1")
 MD_LINK_DEST_RE = re.compile(r"\]\([^)]*\)")
@@ -408,7 +408,7 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
             text = md_file.read_text(encoding="utf-8")
         except UnicodeDecodeError as exc:
             errors.append(f"{rel}: invalid UTF-8 encoding: {exc}")
-            continue
+            text = md_file.read_text(encoding="utf-8", errors="replace")
         lines = text.splitlines()
 
         if rel != "SKILL.md":
