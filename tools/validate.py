@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 import ast
-from collections import deque
+from collections import Counter, deque
 import os
 import re
 import sys
@@ -13,16 +13,25 @@ from pathlib import Path
 
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 TOOL_PREFIX_RE = re.compile(r"^[a-z0-9_]+$")
-FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+YAML_BLOCK_SCALAR_RE = re.compile(r"^[|>][+-]?\d*(?:\s*(?:#.*)?)?$")
+FENCE_OPEN_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 THEMATIC_BREAK_RE = re.compile(
     r"^ {0,3}(?:-[ \t]*){3,}$|^ {0,3}(?:\*[ \t]*){3,}$|^ {0,3}(?:_[ \t]*){3,}$"
 )
 LIST_ITEM_RE = re.compile(r"^(?:[-*+]|\d+\.)\s+")
 IND_LIST_ITEM_RE = re.compile(r"^\s+(?:[-*+]|\d+\.)\s+")
-REF_PATH_RE = re.compile(r"(?<![A-Za-z0-9_./-])(references/[A-Za-z0-9_./-]+)")
+REF_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9_./-])((?:skills/pstack/|\./)?references/[A-Za-z0-9_./-]+)"
+)
+PARENT_REL_PATH_RE = re.compile(r"(?<![A-Za-z0-9_./-])(\.\./[A-Za-z0-9_./-]+)")
+TEMPLATE_PLACEHOLDER_RE = re.compile(r"references/(?:playbooks|workflows)/<name>\.md")
+INLINE_CODE_RE = re.compile(r"(`+)([^`]|(?<!`)\1(?!`))*?\1")
+MD_LINK_DEST_RE = re.compile(r"\]\([^)]*\)")
+HEADING_H2_RE = re.compile(r"^##\s+(.+?)\s*$")
 HEADING_H3_RE = re.compile(r"^###\s+(.+?)\s*$")
 
 ALLOWED_FRONTMATTER_KEYS = {"name", "description", "allowed-tools"}
+NOTICE_ALLOWED_DESLOP_URL = "https://github.com/cursor/plugins/tree/main/cursor-team-kit/skills/deslop"
 
 FORBIDDEN_DANGLING_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("~/.cursor path", re.compile(r"~/\.cursor")),
@@ -38,7 +47,6 @@ FORBIDDEN_DANGLING_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("Claude model slug", re.compile(r"\bclaude-(?:opus|fable)-")),
     ("pstack-models sheet", re.compile(r"\bpstack-models\b")),
     ("hillclimb.md link", re.compile(r"\bhillclimb\.md\b")),
-    ("parent-escape ../ path", re.compile(r"\.\./(?:playbooks|workflows|references|benchmark-checklist)/")),
 )
 
 EXPECTED_PRINCIPLES: tuple[str, ...] = (
@@ -104,7 +112,7 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], list[str], int, list[s
         key, val = raw.split(":", 1)
         key = key.strip()
         val = val.strip()
-        if val in ("|", ">", "|-", ">-"):
+        if YAML_BLOCK_SCALAR_RE.match(val):
             errors.append(f"SKILL.md:{line_no}: YAML block scalar {val!r} is not supported in frontmatter")
             continue
         if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
@@ -122,12 +130,13 @@ def analyze_fences(
     """Parse CommonMark code fences.
 
     Returns (unfenced_rows, code_blocks, unclosed_fence_line_no).
-    code_blocks entries are (open_line_no, info_lang, block_lines).
+    code_blocks entries are (open_line_no, info_lang, dedented_block_lines).
     """
     out: list[tuple[int, str, bool]] = []
     blocks: list[tuple[int, str, list[str]]] = []
     fence_char: str | None = None
     fence_len = 0
+    fence_indent = 0
     fence_open_line: int | None = None
     fence_lang = ""
     cur_block: list[str] = []
@@ -137,12 +146,13 @@ def analyze_fences(
         if fence_char is None:
             m = FENCE_OPEN_RE.match(line)
             if m:
-                marker, info = m.group(1), m.group(2)
+                indent_str, marker, info = m.group(1), m.group(2), m.group(3)
                 if marker[0] == "`" and "`" in info:
                     out.append((line_no, line, False))
                     continue
                 fence_char = marker[0]
                 fence_len = len(marker)
+                fence_indent = len(indent_str)
                 fence_open_line = line_no
                 fence_lang = info.strip().split()[0].lower() if info.strip() else ""
                 cur_block = []
@@ -158,12 +168,18 @@ def analyze_fences(
                     blocks.append((fence_open_line, fence_lang, cur_block))
                     fence_char = None
                     fence_len = 0
+                    fence_indent = 0
                     fence_open_line = None
                     fence_lang = ""
                     cur_block = []
                     out.append((line_no, "", True))
                     continue
-            cur_block.append(line)
+            # Strip up to fence_indent leading spaces per CommonMark spec
+            dedented = line
+            if fence_indent > 0:
+                lead = min(fence_indent, len(line) - len(line.lstrip(" ")))
+                dedented = line[lead:]
+            cur_block.append(dedented)
             out.append((line_no, "", True))
 
     return out, blocks, fence_open_line
@@ -175,14 +191,15 @@ def iter_unfenced_lines(lines: list[str], start_line_no: int = 1) -> list[tuple[
     return out
 
 
+def strip_prose_exemptions(line: str) -> str:
+    """Strip inline code spans and Markdown link destinations before prose dash checks."""
+    no_code = INLINE_CODE_RE.sub("", line)
+    return MD_LINK_DEST_RE.sub("]()", no_code)
+
+
 def check_markdown_hygiene(rel_path: str, lines: list[str], start_line_no: int = 1) -> list[str]:
     """Validate dash bans, horizontal-rule bans, code fences, Python snippets, and list spacing."""
     errors: list[str] = []
-
-    for offset, raw in enumerate(lines):
-        line_no = start_line_no + offset
-        if "\u2014" in raw or "\u2013" in raw:
-            errors.append(f"{rel_path}:{line_no}: forbidden em-dash or en-dash character found")
 
     unfenced, blocks, unclosed_line = analyze_fences(lines, start_line_no=start_line_no)
     if unclosed_line is not None:
@@ -192,14 +209,21 @@ def check_markdown_hygiene(rel_path: str, lines: list[str], start_line_no: int =
         if lang in ("python", "py", "python3"):
             try:
                 ast.parse("\n".join(block_lines), filename=f"{rel_path}:{block_line}")
-            except SyntaxError as exc:
-                errors.append(f"{rel_path}:{block_line}: invalid Python snippet: {exc.msg} (line {exc.lineno})")
+            except (SyntaxError, ValueError) as exc:
+                msg = getattr(exc, "msg", str(exc))
+                err_line = getattr(exc, "lineno", None)
+                loc = f" (line {err_line})" if err_line is not None else ""
+                errors.append(f"{rel_path}:{block_line}: invalid Python snippet: {msg}{loc}")
 
     in_list = False
     for idx, (line_no, line, is_fence) in enumerate(unfenced):
         if is_fence:
             in_list = False
             continue
+
+        prose = strip_prose_exemptions(line)
+        if "\u2014" in prose or "\u2013" in prose:
+            errors.append(f"{rel_path}:{line_no}: forbidden em-dash or en-dash character found")
 
         stripped = line.strip()
         if stripped == "":
@@ -234,6 +258,44 @@ def check_markdown_hygiene(rel_path: str, lines: list[str], start_line_no: int =
             in_list = False
 
     return errors
+
+
+def strip_sentence_period(ref_str: str) -> str:
+    """Strip a single trailing sentence-ending period without truncating '..' or '/.' segments."""
+    if ref_str.endswith(".") and not ref_str.endswith("..") and not ref_str.endswith("/."):
+        return ref_str[:-1]
+    return ref_str
+
+
+def has_symlink_ancestor(path: Path, root: Path) -> bool:
+    """Return True if path or any ancestor strictly below root is a symlink."""
+    cur = path
+    while True:
+        if cur.is_symlink():
+            return True
+        if cur == root or cur.parent == cur:
+            return False
+        cur = cur.parent
+
+
+def extract_principles_index_text(body_lines: list[str], body_start_line: int) -> str:
+    """Return unfenced text strictly inside SKILL.md's '## Principles Index' section."""
+    in_section = False
+    collected: list[str] = []
+    for _, line, is_fence in iter_unfenced_lines(body_lines, start_line_no=body_start_line):
+        if is_fence:
+            continue
+        m = HEADING_H2_RE.match(line)
+        if m:
+            heading = m.group(1).strip()
+            if heading == "Principles Index":
+                in_section = True
+                continue
+            if in_section:
+                break
+        if in_section:
+            collected.append(line)
+    return "\n".join(collected)
 
 
 def collect_skill_files(resolved_root: Path) -> tuple[list[Path], list[str]]:
@@ -348,27 +410,42 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
                 errors.append(f"{rel}:1: UTF-8 BOM is not allowed")
             errors.extend(check_markdown_hygiene(rel, lines, start_line_no=1))
 
-        if rel != "references/NOTICE.md":
+        # Run forbidden dangling patterns on all files (exempting only the verified upstream URL in NOTICE.md)
+        for line_no, line in enumerate(lines, start=1):
+            check_line = line.replace(NOTICE_ALLOWED_DESLOP_URL, "") if rel == "references/NOTICE.md" else line
             for label, pattern in FORBIDDEN_DANGLING_PATTERNS:
-                for line_no, line in enumerate(lines, start=1):
-                    if pattern.search(line):
-                        errors.append(f"{rel}:{line_no}: forbidden {label} reference")
+                if pattern.search(check_line):
+                    errors.append(f"{rel}:{line_no}: forbidden {label} reference")
 
-        scan_lines = body_lines if rel == "SKILL.md" else lines
-        scan_start = body_start_line if rel == "SKILL.md" else 1
-        for line_no, unfenced_line, is_fence in iter_unfenced_lines(scan_lines, start_line_no=scan_start):
-            if is_fence:
-                continue
-            # Mask template placeholders such as references/playbooks/<name>.md before scanning concrete paths
-            cleaned_line = re.sub(r"references/[A-Za-z0-9_./-]*<[^>]+>[A-Za-z0-9_./-]*", "", unfenced_line)
+        # Track which lines are unfenced body lines (for BFS reachability edges)
+        if rel == "SKILL.md":
+            unfenced_line_nos = {
+                ln for ln, _, is_fence in iter_unfenced_lines(body_lines, start_line_no=body_start_line) if not is_fence
+            }
+        else:
+            unfenced_line_nos = {
+                ln for ln, _, is_fence in iter_unfenced_lines(lines, start_line_no=1) if not is_fence
+            }
+
+        # Scan all lines (including frontmatter and code fences) for broken or non-normalized paths
+        for line_no, raw_line in enumerate(lines, start=1):
+            cleaned_line = TEMPLATE_PLACEHOLDER_RE.sub("", raw_line)
+
+            for parent_match in PARENT_REL_PATH_RE.finditer(cleaned_line):
+                bad_parent = strip_sentence_period(parent_match.group(1))
+                errors.append(f"{rel}:{line_no}: forbidden parent-relative path {bad_parent!r}")
+
             for match in REF_PATH_RE.finditer(cleaned_line):
-                ref_str = match.group(1).rstrip(".")
+                ref_str = strip_sentence_period(match.group(1))
+                if ref_str.startswith(("skills/pstack/", "./")):
+                    errors.append(f"{rel}:{line_no}: non-normalized reference path {ref_str!r}")
+                    continue
                 raw_parts = ref_str.rstrip("/").split("/")
                 if any(seg in ("", ".", "..") for seg in raw_parts):
                     errors.append(f"{rel}:{line_no}: non-normalized reference path {ref_str!r}")
                     continue
                 candidate = resolved_root.joinpath(*raw_parts)
-                if candidate.is_symlink():
+                if has_symlink_ancestor(candidate, resolved_root):
                     errors.append(f"{rel}:{line_no}: symlink target not allowed {ref_str!r}")
                     continue
                 target = candidate.resolve()
@@ -381,7 +458,7 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
                 else:
                     if not target.is_file():
                         errors.append(f"{rel}:{line_no}: broken file reference {ref_str!r}")
-                    else:
+                    elif line_no in unfenced_line_nos:
                         edges[md_file.resolve()].add(target)
 
     reachable: set[Path] = {skill_md.resolve()}
@@ -398,28 +475,39 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
         errors.append(f"Unreachable file from SKILL.md: {orphan}")
 
     principles_path = resolved_root / "references" / "principles.md"
-    if not principles_path.is_file():
+    if has_symlink_ancestor(principles_path, resolved_root):
+        errors.append("references/principles.md: symlink path is not allowed")
+    elif not principles_path.is_file():
         errors.append("Missing required references/principles.md")
     else:
-        p_text = principles_path.read_text(encoding="utf-8")
-        found_headings = [
-            m.group(1)
-            for _, line, is_fence in iter_unfenced_lines(p_text.splitlines())
-            if not is_fence and (m := HEADING_H3_RE.match(line))
-        ]
-        if tuple(found_headings) != EXPECTED_PRINCIPLES:
-            missing = [p for p in EXPECTED_PRINCIPLES if p not in found_headings]
-            extra = [p for p in found_headings if p not in EXPECTED_PRINCIPLES]
-            if missing:
-                errors.append(f"references/principles.md missing principles: {missing}")
-            if extra:
-                errors.append(f"references/principles.md unexpected H3 headings: {extra}")
-            if not missing and not extra:
-                errors.append("references/principles.md principle order differs from SKILL.md index")
+        resolved_principles = principles_path.resolve()
+        if not resolved_principles.is_relative_to(resolved_root):
+            errors.append("references/principles.md: resolved path escapes skill root")
+        else:
+            p_text = resolved_principles.read_text(encoding="utf-8")
+            found_headings = [
+                m.group(1)
+                for _, line, is_fence in iter_unfenced_lines(p_text.splitlines())
+                if not is_fence and (m := HEADING_H3_RE.match(line))
+            ]
+            if tuple(found_headings) != EXPECTED_PRINCIPLES:
+                counts = Counter(found_headings)
+                dupes = sorted(h for h, c in counts.items() if c > 1)
+                missing = [p for p in EXPECTED_PRINCIPLES if p not in counts]
+                extra = [p for p in found_headings if p not in EXPECTED_PRINCIPLES]
+                if dupes:
+                    errors.append(f"references/principles.md duplicate H3 headings: {dupes}")
+                if missing:
+                    errors.append(f"references/principles.md missing principles: {missing}")
+                if extra:
+                    errors.append(f"references/principles.md unexpected H3 headings: {extra}")
+                if not dupes and not missing and not extra:
+                    errors.append("references/principles.md principle order differs from EXPECTED_PRINCIPLES")
 
-        for principle in EXPECTED_PRINCIPLES:
-            if f"`{principle}`" not in raw_skill:
-                errors.append(f"SKILL.md index missing backticked principle {principle!r}")
+            index_text = extract_principles_index_text(body_lines, body_start_line)
+            for principle in EXPECTED_PRINCIPLES:
+                if f"`{principle}`" not in index_text:
+                    errors.append(f"SKILL.md Principles Index missing backticked principle {principle!r}")
 
     return errors
 

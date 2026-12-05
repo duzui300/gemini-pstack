@@ -19,11 +19,13 @@ ts	phase	decision	why	evidence	result
 - **evidence**: verifiable pointer (`commit <sha>`, `PR #<n>`, `path/to/file.py:42`, or test command), never a prose paragraph.
 - **result**: concrete outcome (`tests 14/14 green`, `reverted: broke edge case`, `INCONCLUSIVE`, `open`).
 
-## Safe Append Helper (Formula-Injection & Tab Safe)
+## Safe Append Helper (Formula-Injection, Tab & Concurrency Safe)
 
-Append rows via Python in `execute_bash` so stray tabs/newlines are stripped and leading spreadsheet-formula characters (`=`, `+`, `-`, `@`, even after leading whitespace) are neutralized:
+Append rows via Python in `execute_bash` under an exclusive file lock so concurrent writers never duplicate the header, stray tabs/newlines are stripped, and spreadsheet-formula prefixes (`=`, `+`, `-`, `@`, even when wrapped in leading double quotes or whitespace) are neutralized:
 
 ```python
+import fcntl
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -32,15 +34,22 @@ def log_decision(path: str, phase: str, decision: str, why: str, evidence: str, 
     p.parent.mkdir(parents=True, exist_ok=True)
     def clean(val: str) -> str:
         s = " ".join(val.replace("\t", " ").replace("\r", " ").replace("\n", " ").split())
-        return f"'{s}" if s and s[0] in ("=", "+", "-", "@") else s
+        unquoted = s.lstrip('"').lstrip()
+        if unquoted and unquoted[0] in ("=", "+", "-", "@"):
+            return f"'{s}"
+        return s
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     row = "\t".join([ts, clean(phase), clean(decision), clean(why), clean(evidence), clean(result)]) + "\n"
     header = "ts\tphase\tdecision\twhy\tevidence\tresult\n"
-    need_header = not p.exists() or p.stat().st_size == 0
-    with p.open("a", encoding="utf-8") as f:
-        if need_header:
-            f.write(header)
-        f.write(row)
+    with p.open("a+", encoding="utf-8") as f:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        try:
+            f.seek(0, os.SEEK_END)
+            payload = (header + row) if f.tell() == 0 else row
+            f.write(payload)
+            f.flush()
+        finally:
+            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
 ```
 
 ## Pre-Handoff Self-Audit
