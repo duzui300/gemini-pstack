@@ -1,12 +1,12 @@
 # Initialization & Onboarding Workflow (`init`)
 
-Bootstrap stateless cloud sessions so future turns start with verified repository invariants, runnable scaffolding, and working notification seams instead of cold-scanning from scratch.
+Bootstrap stateless cloud sessions so future turns start with verified repository invariants, runnable scaffolding, and checked connectivity seams instead of cold-scanning from scratch.
 
-Read `references/principles.md` (`Foundational Thinking`, `Build the Lever`, `Make Operations Idempotent`, `Prove It Works`, `Never Block on the Human`). Select the mode matching the request (or run `Mode B -> Mode A` sequentially when creating a new repository):
+Read `references/principles.md` (`Foundational Thinking`, `Build the Lever`, `Make Operations Idempotent`, `Prove It Works`, `Never Block on the Human`). Select the mode matching the request:
 
 - **Mode A (`Repo Onboarding`)**: onboard an existing `<owner>/<repo>` into persistent memory and align `AGENTS.md`.
-- **Mode B (`Greenfield Bootstrap`)**: create a `0 -> 1` repository with a runnable test/validator scaffold before feature code.
-- **Mode C (`Environment Doctor`)**: verify GitHub MCP, Gmail PR wakeup routing, and user workflow preferences when invoked with no target repository (`pstack init` or `pstack doctor`).
+- **Mode B (`Greenfield Bootstrap`)**: create a `0 -> 1` repository with a verified test/validator scaffold before feature code.
+- **Mode C (`Environment Doctor`)**: verify GitHub MCP and GitHub-to-Gmail notification connectivity when invoked with no target repository (`pstack init` or `pstack doctor`).
 
 ## Mode A: Repo Onboarding (`init <owner>/<repo>`)
 
@@ -21,23 +21,24 @@ Read `references/principles.md` (`Foundational Thinking`, `Build the Lever`, `Ma
 
 ## Mode B: Greenfield Bootstrap (`0 -> 1` Repository)
 
-1. **Confirm irreversible creation parameters (`Never Block on the Human`)**: before calling `create_repository`, verify target `<owner>/<repo>`, visibility (default to `private` unless the user explicitly specifies `public`), license, and primary runtime. Ask once if visibility or naming is ambiguous.
-2. **Scaffold first (`Foundational Thinking` + `Build the Lever`)**: before writing feature code, stage the foundational harness in `/tmp/pstack-verify/`:
-   - `.gitignore` and minimal project manifest
+1. **Confirm irreversible creation parameters (`Never Block on the Human`)**: before calling `create_repository`, check target `<owner>/<repo>` (resolving `<owner>` from explicit input or authenticated `get_me` user when unambiguous), primary runtime, visibility, and license:
+   - If target repository name, owner (personal vs organization), or primary runtime is missing or ambiguous, or if visibility/license instructions conflict, ask once via `ask_question` (or one concise plain-text option list when `ask_question` is unavailable, bundling any unstated visibility and license options in that same prompt) and stop until confirmed.
+   - When `<owner>/<repo>` and primary runtime are explicit and unambiguous, apply deterministic defaults for unstated fields: default visibility to `private` unless the user explicitly specifies `public`, and omit `LICENSE` unless the user explicitly names an SPDX license (never invent an unrequested license).
+2. **Scaffold first (`Foundational Thinking` + `Build the Lever`)**: before writing feature code or creating the remote repository, stage the foundational harness in `/tmp/pstack-verify/`:
+   - `.gitignore`, minimal project manifest, and requested `LICENSE` (only when specified)
    - Unit test entrypoint with at least one behavior-checking smoke test (plus a negative check confirming broken input fails loudly per `Test Behavior, Not Implementation`)
    - Deterministic structural validator or lint script (`tools/` or `scripts/`)
    - Concise English `AGENTS.md` and `README.md` whose commands and file counts match the staged tree
-3. **Prove at L2 before pushing (`Prove It Works`)**: execute both the validator and unit test suite in `/tmp/pstack-verify/` via `execute_bash` and confirm exit code `0`. Note that GitHub MCP `push_files` returns `403` on `.github/workflows/*` when the OAuth token lacks `workflow` scope; if blocked, omit `.github/workflows/*` from the MCP push and hand off the verified workflow YAML cleanly for local commit rather than retrying failed pushes. After pushing, record `topics/<repo_slug>` as in Mode A.
+3. **Prove at L2, then create and push (`Prove It Works`)**: execute both the validator and unit test suite in `/tmp/pstack-verify/` via `execute_bash` and confirm exit code `0` before mutating GitHub. Once green, call `create_repository` and push the verified scaffold via `push_files`. (GitHub MCP `push_files` returns `403` on `.github/workflows/*` when the OAuth token lacks `workflow` scope; if blocked, push the remaining scaffold cleanly and hand off the verified workflow YAML for local commit rather than retrying failed pushes.) Finally, persist `topics/<repo_slug>` per Mode A Step 2.
 
 ## Mode C: Environment & Pipeline Doctor (`pstack doctor`)
 
-1. **GitHub MCP seam**: verify whether GitHub MCP tools are active in the turn. When absent in a plain chat turn, confirm reachability via a read-only `@GitHub MCP Server` subagent check and remind that scheduled or delegated GitHub prompts must prefix `@GitHub MCP Server`.
-2. **GitHub-to-Gmail wakeup seam**: when Gmail tools are available, run a read-only `gmail:search_threads(query="from:notifications@github.com", pageSize=5)` check. If zero GitHub notification emails appear, report a 3-point setup checklist so `references/playbooks/opening-a-pr.md` session watchers do not stall silently:
+1. **GitHub MCP seam**: check whether GitHub MCP tools are active or listed in deferred tools for the turn (expanding a read-only tool such as `get_me` via `retriever:expand_tools` when deferred). When absent in a plain chat turn, confirm reachability via a read-only `@GitHub MCP Server` subagent check (or report `unverified (GitHub MCP inactive in this turn; prefix @GitHub MCP Server to enable)` if `invoke_subagent` is unavailable) and remind that scheduled or delegated GitHub prompts must prefix `@GitHub MCP Server`.
+2. **GitHub-to-Gmail notification seam**: expand `gmail:search_threads` via `retriever:expand_tools` when deferred; if Gmail tools are absent from the environment, report the seam as `unverified (Gmail tools inactive)`. Otherwise run a read-only `gmail:search_threads(query="from:notifications@github.com", pageSize=5)` check: if matching threads exist, report the seam as `connected`; if zero threads appear, report the seam as `unconnected (0 GitHub notification threads found)` and list the optional 3-point GitHub notification setup if the user wants GitHub email notifications in Gmail:
    - Point GitHub `Settings -> Notifications` default email (and any custom organization routing email) to the connected Gmail address.
    - Enable **Email** under **Participating** and **Watching**.
-   - Keep **Include your own updates** disabled to prevent self-triggered wakeup loops.
-3. **Workflow preferences**: inspect existing `workflows/*` memories first; if PR defaults are unrecorded, ask once via `ask_question` (or one concise plain-text option list when `ask_question` is unavailable) for default Draft policy, merge method, and review-bot auto-merge threshold, then save via `memory_save`.
+   - Keep **Include your own updates** disabled to avoid self-notification noise.
 
 ## Reply Contract
 
-Report the mode(s) executed, verified commands/seams checked, memory ID saved or updated (by human-readable title, never raw internal IDs), and any `AGENTS.md`, PR, or setup action items.
+Report the mode(s) executed, verified commands/seams checked, memory entry saved or updated when Mode A or Mode B ran (by human-readable title, never raw internal IDs; `n/a` for Mode C), and any `AGENTS.md`, PR, or setup action items.

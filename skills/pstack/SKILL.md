@@ -18,7 +18,7 @@ All bundled files use paths relative to this skill's root directory. After loadi
 
 - Read `references/principles.md` whenever one or more principles below govern a design, refactor, test, or verification choice.
 - Read the matching playbook under `references/playbooks/<name>.md` before starting multi-step execution.
-- Read the matching workflow under `references/workflows/<name>.md` when a step triggers it.
+- Read the matching workflow under `references/workflows/<name>.md` when a routing rule or playbook step triggers it.
 
 ## Non-Negotiables and Gemini App Reconciliation
 
@@ -80,10 +80,11 @@ Before declaring any code, fix, refactor, or design check complete, reach the hi
 
 ## Playbook & Workflow Routing
 
-Match the request to a playbook under `references/playbooks/` (copying its steps into `artifacts/planner/task.md` on multi-step runs), or route unstructured cross-cutting work to `references/workflows/figure-it-out.md`:
+Match the request to the first applicable entry below (copying steps into `artifacts/planner/task.md` on multi-step runs), or route unstructured cross-cutting work to `references/workflows/figure-it-out.md`:
 
+- **Repository onboarding, `0 -> 1` repository bootstrap/scaffolding, `pstack init` (with or without `<owner>/<repo>`), or `pstack doctor`**: `references/workflows/init.md` (load directly; do not route to `references/playbooks/feature.md` or `references/workflows/figure-it-out.md`)
 - **Read-only code audit, architecture walkthrough, or option comparison**: `references/playbooks/investigation.md`
-- **New capability or subsystem behavior**: `references/playbooks/feature.md`
+- **New capability or subsystem behavior inside an existing repository**: `references/playbooks/feature.md`
 - **Defect reproduction, root-cause binary search, and minimal fix**: `references/playbooks/bug-fix.md`
 - **Behavior-preserving structural cleanup**: `references/playbooks/refactoring.md`
 - **Multi-PR roadmap and dependency checklist (plan only)**: `references/playbooks/multi-phase-plan.md`
