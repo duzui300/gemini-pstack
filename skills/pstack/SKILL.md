@@ -17,6 +17,7 @@ Rigorous AI-assisted engineering style adapted from Lauren Tan's `pstack` for Ge
 All bundled files use paths relative to this skill's root directory. After loading `SKILL.md`, batch every resource needed for the current step into a single `get_skill_resources` call (`name="pstack"`):
 
 - Read `references/principles.md` whenever one or more principles below govern a design, refactor, test, or verification choice.
+- Read `references/gemini-tools.md` whenever a task hits Gemini App tool boundaries, subagent convergence, GitHub MCP limits, sandbox paths, or email schedules.
 - Read the matching playbook under `references/playbooks/<name>.md` before starting multi-step execution.
 - Read the matching workflow under `references/workflows/<name>.md` whenever a routing rule, non-negotiable rule, or any step references it.
 
@@ -41,6 +42,8 @@ Full definitions and TypeScript type-discipline rules live in `references/princi
 - **Delegation & Meta**: `Guard the Context Window` (route bulk reads to subagents or scripts, keep summaries in main context), `Never Block on the Human` (proceed on reversible work, pause on irreversible external writes), `Encode Lessons in Structure` (turn repeated instructions into validators, types, or tests).
 
 ## Gemini App Primitive Mapping
+
+Full tool signatures, fallbacks, and runtime quirks live in `references/gemini-tools.md`:
 
 | Upstream Concept | Gemini App Equivalent | Operational Rule |
 | :--- | :--- | :--- |
@@ -105,4 +108,5 @@ Specialized workflows under `references/workflows/`:
 - `references/workflows/show-me-your-work.md`: persistent `task.md` session board, universal wakeup loop, and `decisions.tsv` audit log
 - `references/workflows/writing.md`: `Unslop` filter + Diataxis/Google/STE technical writing rules
 - `references/workflows/init.md`: repo onboarding (`AGENTS.md` + memory card), `0 -> 1` scaffold bootstrap, and environment doctor
-- `references/NOTICE.md`: MIT license notices and upstream version provenance
+- `references/gemini-tools.md`: Gemini App harness tool contracts, fallbacks, and runtime quirks
+- `references/NOTICE.md`: MIT license notices, intentional Gemini App policy forks, and upstream provenance
