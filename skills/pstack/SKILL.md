@@ -49,7 +49,7 @@ Full definitions and TypeScript type-discipline rules live in `references/princi
 | Local repo + terminal | GitHub MCP + Sandbox VM (`execute_bash`) | Inspect and push branches statelessly via GitHub MCP; run repros, prototypes, and checks in `/tmp/pstack-verify/`. |
 | `AskQuestion` | `ask_question` | Main session only; never call inside subagents or while background subagents are active. Fall back to a concise plain-text option list when `ask_question` is unavailable. |
 | `AGENTS.md` invariants | `memory_view` / `memory_save` | Persist durable repo invariants only; never store model-slug routing sheets. |
-| `/loop` / watchers | `execute_bash` loop (in-turn) or `schedules:create_email_based` / `schedules:*` | Scope PR email watchers strictly to PRs submitted by the current session (unless user specifies others); retire via `schedules:mark_completed` on merge/close. |
+| `/loop` / watchers | `execute_bash` loop (in-turn) or `schedules:create_email_based` / `schedules:*` | Scope PR email watchers strictly to PRs submitted by the current session (unless user specifies others); call `schedules:mark_completed` only when all tracked PRs merge/close, or narrow via `schedules:update_email_based` while others remain open. |
 
 ## Subagent Delegation & Inline Contract
 
