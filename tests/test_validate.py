@@ -31,16 +31,17 @@ class ValidateSkillTests(unittest.TestCase):
 
     def test_expected_file_inventory(self) -> None:
         files = sorted(p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file())
-        self.assertEqual(len(files), 23)
+        self.assertEqual(len(files), 24)
         self.assertIn("SKILL.md", files)
         self.assertIn("references/principles.md", files)
         self.assertIn("references/NOTICE.md", files)
         self.assertIn("references/gemini-tools.md", files)
         self.assertIn("references/workflows/correct.md", files)
+        self.assertIn("references/playbooks/session-pickup.md", files)
         self.assertIn("references/workflows/init.md", files)
         playbooks = [f for f in files if f.startswith("references/playbooks/")]
         workflows = [f for f in files if f.startswith("references/workflows/")]
-        self.assertEqual(len(playbooks), 9)
+        self.assertEqual(len(playbooks), 10)
         self.assertEqual(len(workflows), 10)
         self.assertEqual(len(EXPECTED_PRINCIPLES), 24)
 
