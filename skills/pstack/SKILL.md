@@ -1,6 +1,6 @@
 ---
 name: pstack
-description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, pstack init, pstack doctor, or asks to onboard/bootstrap a repository or run rigorous architectural design, root-cause bug investigation, adversarial code review (interrogate), blast-radius analysis, refactoring with equivalence proof, or structured multi-PR planning.
+description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, pstack init, pstack doctor, pstack correct, or asks to onboard/bootstrap a repository, mine recurring agent mistakes into structural checks, or run rigorous architectural design, root-cause bug investigation, adversarial code review (interrogate), blast-radius analysis, refactoring with equivalence proof, or structured multi-PR planning.
 ---
 # pstack
 
@@ -8,8 +8,8 @@ Rigorous AI-assisted engineering style adapted from Lauren Tan's `pstack` for Ge
 
 ## When to Use
 
-- The user invokes `pstack`, `poteto-mode`, `/poteto-mode`, `pstack init`, or `pstack doctor`.
-- Repository onboarding (`AGENTS.md` + memory card), `0 -> 1` repo scaffolding, non-trivial architecture design, cross-module refactoring, root-cause debugging, performance investigation, blast-radius analysis, or adversarial review where unverified edits would create regressions.
+- The user invokes `pstack`, `poteto-mode`, `/poteto-mode`, `pstack init`, `pstack doctor`, or `pstack correct`.
+- Repository onboarding (`AGENTS.md` + memory card), `0 -> 1` repo scaffolding, mining recurring agent mistakes into structural checks, non-trivial architecture design, cross-module refactoring, root-cause debugging, performance investigation, blast-radius analysis, or adversarial review where unverified edits would create regressions.
 - Skip this skill on simple factual lookups, single-line rewrites, or direct math/logic questions that need zero tools.
 
 ## Resource Loading Rules
@@ -86,6 +86,7 @@ Before declaring any code, fix, refactor, or design check complete, reach the hi
 Match the request to the first applicable entry below (copying steps into `artifacts/planner/task.md` on multi-step runs), or route unstructured cross-cutting work to `references/workflows/figure-it-out.md`:
 
 - **Repository onboarding, `0 -> 1` repository bootstrap/scaffolding, `pstack init` (with or without `<owner>/<repo>`), or `pstack doctor`**: `references/workflows/init.md` (load directly; do not route to `references/playbooks/feature.md` or `references/workflows/figure-it-out.md`)
+- **Mining recurring agent mistakes and encoding fixes structurally (`pstack correct`, or requests to mine repeated failures into structural checks)**: `references/workflows/correct.md` (load directly; do not route to `references/playbooks/feature.md`, `references/playbooks/bug-fix.md`, `references/playbooks/refactoring.md`, or `references/playbooks/babysit.md`)
 - **Read-only code audit, architecture walkthrough, or option comparison**: `references/playbooks/investigation.md`
 - **New capability or subsystem behavior inside an existing repository**: `references/playbooks/feature.md`
 - **Defect reproduction, root-cause binary search, and minimal fix**: `references/playbooks/bug-fix.md`
@@ -101,6 +102,7 @@ Specialized workflows under `references/workflows/`:
 
 - `references/workflows/architect.md`: sketch types, boundaries, and competing shapes before coding
 - `references/workflows/blast-radius.md`: find non-obvious downstream breakage and prove the one safety fact
+- `references/workflows/correct.md`: mine recurring agent mistakes via GitHub MCP and encode fixes at the highest structural level
 - `references/workflows/interrogate.md`: 3-lens adversarial stress test where only repro-proven bugs survive
 - `references/workflows/reframe.md`: surface expert domain vocabulary (`Reframe`) or deepen task rigor (`Sharpen`)
 - `references/workflows/figure-it-out.md`: custom phased workflow with hypothesis loop for ambiguous initiatives
