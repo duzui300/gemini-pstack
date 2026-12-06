@@ -45,7 +45,7 @@ Executed only when Step 2 does not take the early exit. Follow `references/playb
 5. Grade deterministically first:
    - **Subagent mode**: stage and test candidate patches under `/tmp/pstack-verify/<task-cell>-<sanitized-arm>-t<trial>/` per `eval.md` Step 5.1.
    - **Single-session fallback**: grade each arm directly inside `/tmp/pstack-<non-meta-project-slug>/`, write `artifacts/planner/eval-<task-cell>-<sanitized-arm>-t<trial>.log` plus its `phase="eval-arm"` pointer row, and delete that directory before running the next arm per `eval.md` Steps 2 and 5.1.
-   - **Optional subjective judging**: only when preregistered subjective quality can change the decision (never overriding a deterministic tie or `no measurable difference`), run pairwise blinded comparisons across conditions (for example, `A vs B` and `B vs C`, plus `A vs C` if needed), dispatching two independent order-swapped read-only `invoke_subagent` judge sessions per pair with its own sealed `phase="eval-judge-map"` row per `eval.md` Step 5.2.
+   - **Optional subjective judging**: only when preregistered subjective quality can change the decision (never overriding a deterministic tie or `no measurable difference`), run pairwise blinded comparisons across conditions (for example, `A vs B` and `B vs C`, plus `A vs C` if needed), dispatching two independent order-swapped read-only `invoke_subagent` judge sessions per pair with its own unique `pair_id` carried on both judge passes and its sealed `phase="eval-judge-map"` row per `eval.md` Step 5.2 (Step 4 unblinding requires recovering every judged pair's `pair_id` map for that `run_id`, failing closed if any pair is missing).
 
 ## Step 4: Report, Prune by the Rule, and Encode Failures
 
