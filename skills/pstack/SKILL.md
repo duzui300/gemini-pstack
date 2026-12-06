@@ -85,9 +85,9 @@ Before declaring any code, fix, refactor, or design check complete, reach the hi
 
 Match the request to the first applicable entry below (copying steps into `artifacts/planner/task.md` on multi-step runs), or route unstructured cross-cutting work to `references/workflows/figure-it-out.md`:
 
+- **Resuming or picking up mid-task work from a prior session, branch, PR, or durable trail (`resume`, `pickup`, `take over`, `continue from`)**: `references/playbooks/session-pickup.md` (load directly first, even when the prompt also names `pstack init`, `pstack doctor`, `pstack correct`, or an execution playbook; never restart from the beginning before completing pickup)
 - **Repository onboarding, `0 -> 1` repository bootstrap/scaffolding, `pstack init` (with or without `<owner>/<repo>`), or `pstack doctor`**: `references/workflows/init.md` (load directly; do not route to `references/playbooks/feature.md` or `references/workflows/figure-it-out.md`)
 - **Mining recurring agent mistakes and encoding fixes structurally (`pstack correct`, or requests to mine repeated failures into structural checks)**: `references/workflows/correct.md` (load directly; do not route to `references/playbooks/feature.md`, `references/playbooks/bug-fix.md`, `references/playbooks/refactoring.md`, or `references/playbooks/babysit.md`)
-- **Resuming or picking up mid-task work from a prior session, branch, PR, or durable trail (`resume`, `pickup`, `take over`, `continue from`)**: `references/playbooks/session-pickup.md` (load directly; do not route to `references/workflows/init.md`, `references/playbooks/investigation.md`, `references/playbooks/feature.md`, `references/playbooks/bug-fix.md`, or `references/playbooks/babysit.md`)
 - **Read-only code audit, architecture walkthrough, or option comparison**: `references/playbooks/investigation.md`
 - **New capability or subsystem behavior inside an existing repository**: `references/playbooks/feature.md`
 - **Defect reproduction, root-cause binary search, and minimal fix**: `references/playbooks/bug-fix.md`
