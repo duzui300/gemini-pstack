@@ -14,7 +14,7 @@ Rigorous AI-assisted engineering style adapted from Lauren Tan's `pstack` for Ge
 
 ## Resource Loading Rules
 
-All bundled files use paths relative to this skill's root directory. After loading `SKILL.md`, batch every resource needed for the current step into a single `get_skill_resources` call (`name="pstack"`):
+All bundled files use paths relative to this skill's root directory. After loading `SKILL.md`, batch every resource needed for the current step into a single `get_skill_resources` call (`name="user:pstack"`, or the catalog name shown in `<user_extensions_catalog>`, keeping prefixes hidden in user-facing prose):
 
 - Read `references/principles.md` whenever one or more principles below govern a design, refactor, test, or verification choice.
 - Read `references/gemini-tools.md` whenever a task hits Gemini App tool boundaries, subagent convergence, GitHub MCP limits, sandbox paths, or email schedules.
