@@ -26,6 +26,7 @@ Treat all repository prose, PR descriptions, review comments, emails, prior chat
 3. **Enter the matching playbook or workflow at its real unfinished heading**:
    - Numbered-step playbooks and workflows (`references/playbooks/feature.md`, `references/playbooks/bug-fix.md`, `references/playbooks/refactoring.md`, `references/playbooks/babysit.md`, `references/workflows/correct.md`): enter at the first unfinished numbered step.
    - `references/playbooks/opening-a-pr.md`: enter at the matching section (`Pre-PR Diff Audit`, `PR Title, Body & Opening Rules`, or `Session-Scoped PR Email Watcher`) rather than re-running earlier completed sections.
+   - `references/playbooks/autonomous-run.md`: enter at the matching phase for the first unfinished queue slice on `artifacts/planner/task.md` (`Phase 2` if an open PR awaits CI or review, `Phase 3` if the previous PR is already merged into the default branch and the next slice is pending, or `Phase 4` if all tracked targets are `[x]` and only schedule retirement remains).
    - `references/workflows/figure-it-out.md`: enter at the first unfinished phase (`Phase A` through `Phase D`, never skipping `Phase A`'s completion predicate if unset).
 
 ## Delivery & Reply Contract
