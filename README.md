@@ -11,7 +11,7 @@ Upstream `pstack` ships 60 separate skill directories tailored to a local IDE ch
 - **Zero catalog bloat**: 1 top-level `SKILL.md` router plus on-demand `references/` loaded via `get_skill_resources`.
 - **Single-read principles**: All 24 engineering principles (plus the TypeScript type-discipline table) live in one `references/principles.md` file instead of 24 fragmented micro-files.
 - **Self-contained subagent contract**: Parent and child sandboxes do not share a filesystem, so `SKILL.md` inlines a 5-rule worker contract pasted directly into `invoke_subagent` prompts alongside a single-session fallback when `invoke_subagent` is unavailable.
-- **Zero dangling references**: All 10 retained playbooks and 10 workflows resolve cleanly with `arena`, `deslop`, `no-comments`, `bugbot-triage`, `why`, `how`, `tdd`, `swarm`, and `sharpen` folded inline where needed.
+- **Zero dangling references**: All 11 retained playbooks and 10 workflows resolve cleanly with `arena`, `deslop`, `no-comments`, `bugbot-triage`, `why`, `how`, `tdd`, `swarm`, and `sharpen` folded inline where needed.
 - **4-tier cloud verification (`Prove It Works`)**: Prioritizes (L1) connected local bridge execution, (L2) cloud sandbox minimal repro slices, (L3) remote branch + GitHub Actions CI checks, and (L4) explicit `UNPROVEN AT RUNTIME` disclosure.
 - **Safe PR defaults**: Defaults automated cloud PRs to `draft: true` unless the user explicitly asks for a ready-for-review PR.
 
@@ -35,6 +35,7 @@ skills/pstack/
     │   ├── investigation.md              # Read-only code audit and trade-off analysis
     │   ├── multi-phase-plan.md           # Box-by-box multi-PR plan with dependency graph
     │   ├── opening-a-pr.md               # Deslop audit, 40-line structured body, draft-safe PR flow
+    │   ├── pause-safely.md               # Explicit clean suspension at atomic boundaries + resume handoff
     │   ├── perf-issue.md                 # Baseline trace, 7 performance mantras, verified delta
     │   ├── prototype.md                  # Throwaway sandbox experiments to settle design forks
     │   ├── refactoring.md                # Pinned behavior contract, subtraction first, equivalence proof
