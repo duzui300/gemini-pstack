@@ -1,6 +1,6 @@
 ---
 name: pstack
-description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, pstack init, pstack doctor, pstack correct, or asks to onboard/bootstrap a repository, mine recurring agent mistakes into structural checks, resume/pickup/take over mid-task work from a durable trail, or run rigorous architectural design, root-cause bug investigation, adversarial code review (interrogate), blast-radius analysis, refactoring with equivalence proof, or structured multi-PR planning.
+description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, pstack init, pstack doctor, pstack correct, or asks to onboard/bootstrap a repository, mine recurring agent mistakes into structural checks, resume/pickup/take over mid-task work from a durable trail, pause safely and checkpoint mid-task work, or run rigorous architectural design, root-cause bug investigation, adversarial code review (interrogate), blast-radius analysis, refactoring with equivalence proof, or structured multi-PR planning.
 ---
 # pstack
 
@@ -9,7 +9,7 @@ Rigorous AI-assisted engineering style adapted from Lauren Tan's `pstack` for Ge
 ## When to Use
 
 - The user invokes `pstack`, `poteto-mode`, `/poteto-mode`, `pstack init`, `pstack doctor`, or `pstack correct`.
-- Repository onboarding (`AGENTS.md` + memory card), `0 -> 1` repo scaffolding, mining recurring agent mistakes into structural checks, resuming or picking up mid-task work (`resume`, `pickup`, `take over`, `continue from`), non-trivial architecture design, cross-module refactoring, root-cause debugging, performance investigation, blast-radius analysis, or adversarial review where unverified edits would create regressions.
+- Repository onboarding (`AGENTS.md` + memory card), `0 -> 1` repo scaffolding, mining recurring agent mistakes into structural checks, resuming or picking up mid-task work (`resume`, `pickup`, `take over`, `continue from`), explicitly pausing or checkpointing mid-task work (`pause`, `stop here`, `wrap up`, `checkpoint`), non-trivial architecture design, cross-module refactoring, root-cause debugging, performance investigation, blast-radius analysis, or adversarial review where unverified edits would create regressions.
 - Skip this skill on simple factual lookups, single-line rewrites, or direct math/logic questions that need zero tools.
 
 ## Resource Loading Rules
@@ -85,6 +85,7 @@ Before declaring any code, fix, refactor, or design check complete, reach the hi
 
 Match the request to the first applicable entry below (copying steps into `artifacts/planner/task.md` on multi-step runs), or route unstructured cross-cutting work to `references/workflows/figure-it-out.md`:
 
+- **Explicitly pausing, stopping, or checkpointing current work now (`pause`, `stop here`, `wrap up`, `checkpoint`; explicit pause requests only, never on `keep going`, bare `continue`, overnight runs, scheduled wakeups, or `continue from` an existing checkpoint)**: `references/playbooks/pause-safely.md` (load directly and do not run `references/playbooks/session-pickup.md` or any execution playbook when the user asks to pause, stop here, wrap up, or checkpoint current work now)
 - **Resuming or picking up mid-task work from a prior session, branch, PR, or durable trail (`resume`, `pickup`, `take over`, `continue from`)**: `references/playbooks/session-pickup.md` (load directly first, even when the prompt also names `pstack init`, `pstack doctor`, `pstack correct`, or an execution playbook; never restart from the beginning before completing pickup)
 - **Repository onboarding, `0 -> 1` repository bootstrap/scaffolding, `pstack init` (with or without `<owner>/<repo>`), or `pstack doctor`**: `references/workflows/init.md` (load directly; do not route to `references/playbooks/feature.md` or `references/workflows/figure-it-out.md`)
 - **Mining recurring agent mistakes and encoding fixes structurally (`pstack correct`, or requests to mine repeated failures into structural checks)**: `references/workflows/correct.md` (load directly; do not route to `references/playbooks/feature.md`, `references/playbooks/bug-fix.md`, `references/playbooks/refactoring.md`, or `references/playbooks/babysit.md`)
