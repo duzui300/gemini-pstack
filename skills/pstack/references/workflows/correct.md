@@ -26,7 +26,7 @@ For each recurring mistake class, walk the enforcement ladder from top to bottom
 
 ## Step 3: Prove the New Check Catches a Real Past Mistake (`Prove It Works`)
 
-Never land a new validator, type rule, or test without proving it would have caught a real historical failure from Step 1 (always attempt an L2 cloud sandbox slice in `/tmp/pstack-verify/` before falling back to L4):
+Never land a new validator, type rule, or test without proving it would have caught a real historical failure from Step 1 (attempt an L2 cloud sandbox slice in `/tmp/pstack-verify/` when L1 local tools are unavailable, advance to L3 remote branch CI via the expanded GitHub MCP `pull_request_read` `method="get_status"` / `method="get_check_runs"` operations when the sandbox cannot host the full build, and fall back to L4 only when proprietary credentials, hardware, or closed dependencies block L1 through L3):
 
 1. Stage the minimal historical failing input or commit slice in `/tmp/pstack-verify/` (or via connected L1 local tools).
 2. Run the new check against that historical mistake and verify it **fails loudly** for the expected reason.
@@ -51,4 +51,4 @@ When Step 1 surfaces 3 or more recurring mistake classes rooted in the same tang
 
 ## Delivery & Reply Contract
 
-Deliver changes on an isolated feature branch via `references/playbooks/opening-a-pr.md`. Report the recurring mistake classes mined (with commit/PR pointers), the enforcement level chosen for each, verbatim failing-before / passing-after proof on a real past mistake (or the exact L4 `UNPROVEN AT RUNTIME (Static Trace Only: <blocker>)` disclosure plus local command only when proprietary credentials, hardware, or closed dependencies blocked L1 through L3), and the updated `Rule <-> Enforcement` entries.
+Deliver changes on an isolated feature branch via `references/playbooks/opening-a-pr.md`. Report the recurring mistake classes mined (with commit/PR pointers), the enforcement level chosen for each, the proof matching that level (for mechanical levels 1 through 4: verbatim failing-before / passing-after output on a real past mistake, or the exact L4 `UNPROVEN AT RUNTIME (Static Trace Only: <blocker>)` disclosure plus local command only when proprietary credentials, hardware, or closed dependencies blocked L1 through L3; for Step 2 level 5 `Docs` rules: the concrete historical failure example required by Step 2), and the updated `Rule <-> Enforcement` entries.
