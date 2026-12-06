@@ -4,13 +4,13 @@ Concrete runtime contracts, fallbacks, and verified platform quirks for executin
 
 ## 1. Progressive Discovery & MCP Activation
 
-- **Deferred tools**: call `retriever:expand_tools` with exact function names before invoking deferred tools (such as `gmail:search_threads`, `schedules:list`, `memory_view`, `memory_save`); GitHub MCP deferred tools use runtime-scoped names (`custom_mcp__<server_id>:<tool_name>`) matched via the `[GitHub MCP Server]` catalog prefix, never wildcard globs.
+- **Deferred tools**: call `retriever:expand_tools` with exact function names copied verbatim from `<available_deferred_tools>` before invoking deferred tools (such as `gmail:search_threads`, `schedules:list`, `memory_view`, `memory_save`). For GitHub MCP deferred tools, locate the entry tagged `[GitHub MCP Server]` in the current turn's deferred list, copy its full runtime-scoped function name (`custom_mcp__<server_id>:<tool_name>`) verbatim without inventing `<server_id>` or using wildcard globs, pass that exact name to `retriever:expand_tools`, and invoke the tool with that same exact full name.
 - **GitHub MCP turn scoping**: in plain chat turns where `@GitHub MCP Server` was not mentioned, GitHub MCP tools may be absent from the turn's tool list. Delegate read-only GitHub inspection to `invoke_subagent` with `@GitHub MCP Server` on line 1, and always start scheduled or delegated GitHub prompts with `@GitHub MCP Server`.
 - **Single-session fallback**: when `invoke_subagent` is unavailable, execute read-only phases sequentially in the main session and run an independent L2 verification script before writing.
 
 ## 2. GitHub MCP Boundaries
 
-- **Stateless reads and pushes**: inspect code via `get_file_contents`, `list_commits`, `get_commit`, and `pull_request_read`; create branches with `create_branch` and push cohesive commits with `push_files`. Never force-push or auto-rebase from cloud.
+- **Stateless reads and pushes**: shorthand names below (`get_file_contents`, `list_commits`, `get_commit`, `pull_request_read`, `create_branch`, `push_files`) refer to the `<tool_name>` suffix of the expanded `[GitHub MCP Server]` functions from Section 1 (always invoke them by their exact expanded full function name). Inspect code via `get_file_contents`, `list_commits`, `get_commit`, and `pull_request_read`; create branches with `create_branch` and push cohesive commits with `push_files`. Never force-push or auto-rebase from cloud.
 - **Pagination**: paginate `pull_request_read(method="get_review_comments", perPage=100, after=...)` via `pageInfo.endCursor` and `get_reviews` via `perPage=100, page=...` until the final page.
 - **Workflow OAuth limit**: `push_files` returns `403` on `.github/workflows/*` when the OAuth token lacks `workflow` scope. Push the remaining files cleanly and hand off the verified workflow YAML for local commit instead of retrying failed pushes.
 - **Large generated diffs**: never call `get_commit(detail="full_patch")` on commits containing bundled outputs or lockfiles; inspect `detail="stats"` first and read source files with `get_file_contents`.
