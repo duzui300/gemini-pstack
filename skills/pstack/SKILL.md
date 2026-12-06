@@ -95,6 +95,7 @@ Match the request to the first applicable entry below (copying steps into `artif
 - **Preregistered, blinded evaluation or A/B ablation of skill, prompt, or instruction variants (`eval`, `ablation`, `A/B test skill`, `blinded eval`; takes priority over `autonomous-run` and `maintain-verification-skill` when the user asks to run a blinded eval first, handing off to skill creation/update only after the eval verdict)**: `references/playbooks/eval.md`
 - **Maintaining or auditing drift in an existing project-local verification skill (`maintain-verification-skill`, or requests to update an existing `verify-*` skill)**: `references/workflows/maintain-verification-skill.md` (load directly; do not load `references/workflows/create-verification-skill.md` or route to `references/playbooks/feature.md`)
 - **Explicitly reframing domain terms, sharpening a prompt, or confirming understanding in your own words before an ambiguous build (`reframe`, `sharpen`, `in your own words`, `repeat back`, `playback check`; opt-in only, never auto-invoked on routine turns)**: `references/workflows/reframe.md`
+- **Sustained iterative optimization of one measurable metric against a stop predicate (`hillclimb`, `keep optimizing until`, `multi-round benchmark loop`, or overnight/unattended metric optimization; takes priority over `autonomous-run` and `perf-issue`)**: `references/playbooks/hillclimb.md`
 - **Autonomous multi-slice execution, overnight runs, or sequential PR/issue queue clearing (`autonomous run`, `overnight run`, `clear the queue`, `keep going through the queue`)**: `references/playbooks/autonomous-run.md`
 - **Read-only code audit, architecture walkthrough, or option comparison**: `references/playbooks/investigation.md`
 - **New capability or subsystem behavior inside an existing repository**: `references/playbooks/feature.md`
@@ -102,7 +103,6 @@ Match the request to the first applicable entry below (copying steps into `artif
 - **Behavior-preserving structural cleanup**: `references/playbooks/refactoring.md`
 - **Multi-PR roadmap and dependency checklist (plan only)**: `references/playbooks/multi-phase-plan.md`
 - **Throwaway sandbox experiment to settle an open fork**: `references/playbooks/prototype.md`
-- **Sustained iterative optimization of one measurable metric against a stop predicate (`hillclimb`, `keep optimizing until`, `multi-round benchmark loop`)**: `references/playbooks/hillclimb.md`
 - **One-off latency, throughput, or resource regression fix**: `references/playbooks/perf-issue.md`
 - **Diff cleanup, structured PR creation, and per-session PR email watcher setup**: `references/playbooks/opening-a-pr.md`
 - **PR status check, review-thread triage, and session-scoped email watcher wakeup**: `references/playbooks/babysit.md`
