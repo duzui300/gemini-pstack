@@ -26,9 +26,9 @@ Apply `Encode Lessons in Structure` before ablating any prose:
 **Mutually exclusive exit vs. continue gate**:
 
 - **Stop after Step 2** (recording Steps 3 and 4 as `- [x] <step> - n/a: <reason>` on `artifacts/planner/task.md`) when any of these holds:
-  1. Zero prose survives Step 2;
+  1. Zero non-guardrail prose survives Step 2 (still reporting before/after UTF-8 byte totals on multi-file audits);
   2. Reviewing a single short file whose only survivors are concise unencodable operational, risk, or policy guardrails (reply concisely without ablation or byte-count ceremony); or
-  3. The caller explicitly asked for an audit/enforce-only pass without ablation (after pruning across multiple docs, close with a brief next-step pointer to Step 3 instead of padding with an unrun plan). Note that standard invocations (`no-prose`, `/no-prose`, `agent prose audit`, `ablate instructions`) run the full workflow unless the caller explicitly limits scope to audit-only or skips ablation.
+  3. The caller explicitly asked for an audit/enforce-only pass without ablation (after pruning across multiple docs, if non-guardrail surviving prose remains, close with a brief next-step pointer to Step 3 instead of padding with an unrun plan). Note that standard invocations (`no-prose`, `/no-prose`, `agent prose audit`, `ablate instructions`) run the full workflow unless the caller explicitly limits scope to audit-only or skips ablation.
 - **Otherwise, proceed to Step 3** for the remaining non-guardrail surviving prose.
 
 ## Step 3: Run a Blinded Ablation Eval on Surviving Prose
@@ -36,7 +36,7 @@ Apply `Encode Lessons in Structure` before ablating any prose:
 Executed only when Step 2 does not take the early exit. Follow `references/playbooks/eval.md` end to end (inheriting all its blinding, `run_id`, `eval-prereg`, `eval-pilot`, convergence-barrier, grading, and transcript-audit rules):
 
 1. Pick 1 or 2 representative real tasks from the repository, each with deterministic behavioral probes first and an optional 3-to-6 criterion rubric only for dimensions no deterministic probe can grade.
-2. Prepare the declared candidate-visible snapshots **before** preregistration (when self-auditing `pstack`, strip `references/workflows/no-prose.md`, `references/playbooks/eval.md`, and both of their `SKILL.md` routing/description clauses first) and freeze those exact sanitized snapshots, their hashes/identifiers, and the prune rule in `artifacts/planner/decisions.tsv` (`phase="eval-prereg"`) before running any arm (for example, drop the larger text set unless its score beats the smaller set by the preregistered margin with zero deterministic probe regressions). Never modify candidate-visible snapshots after freezing `eval-prereg`.
+2. Prepare the declared candidate-visible snapshots **before** preregistration. When self-auditing `pstack`, strip `references/workflows/no-prose.md`, `references/playbooks/eval.md`, and all residual links or meta-eval clauses referencing them from `SKILL.md` (`description`, `## When to Use`, routing table, and bottom workflow index), `references/playbooks/session-pickup.md`, `README.md`, and `tests/test_validate.py`, and confirm the sanitized baseline snapshot passes `python3 tools/validate.py` and the unit test suite before preregistering. Freeze those exact sanitized snapshots, their hashes/identifiers, and the prune rule in `artifacts/planner/decisions.tsv` (`phase="eval-prereg"`) before running any arm (for example, drop the larger text set unless its score beats the smaller set by the preregistered margin with zero deterministic probe regressions). Never modify candidate-visible snapshots after freezing `eval-prereg`.
 3. Run `k >= 2` (or `k = 3` when variance matters) fresh isolated `invoke_subagent` replicates per condition (same model family, or `eval.md`'s single-session fallback when `invoke_subagent` is unavailable) on the frozen sanitized snapshots or project-shaped branches that differ only in the text under test:
    - **Condition A**: full current instructions and skills (after Step 2 enforcement).
    - **Condition B**: domain-only instructions.
@@ -45,11 +45,11 @@ Executed only when Step 2 does not take the early exit. Follow `references/playb
 5. Grade deterministically first:
    - **Subagent mode**: stage and test candidate patches under `/tmp/pstack-verify/<task-cell>-<sanitized-arm>-t<trial>/` per `eval.md` Step 5.1.
    - **Single-session fallback**: grade each arm directly inside `/tmp/pstack-<non-meta-project-slug>/`, write `artifacts/planner/eval-<task-cell>-<sanitized-arm>-t<trial>.log` plus its `phase="eval-arm"` pointer row, and delete that directory before running the next arm per `eval.md` Steps 2 and 5.1.
-   - **Optional subjective judging**: only when preregistered subjective quality can change the decision (never overriding a deterministic tie or `no measurable difference`), run pairwise blinded comparisons across conditions (for example, `A vs B` and `B vs C`, plus `A vs C` if needed), dispatching two independent order-swapped read-only `invoke_subagent` judge sessions per pair with its own unique `pair_id` carried on both judge passes and its sealed `phase="eval-judge-map"` row per `eval.md` Step 5.2 (Step 4 unblinding requires recovering every judged pair's `pair_id` map for that `run_id`, failing closed if any pair is missing).
+   - **Optional subjective judging**: only when preregistered subjective quality can change the decision (never overriding a deterministic tie or `no measurable difference`), freeze the planned `pair_id` list in `phase="eval-judge-pairs"` before dispatching judges, then run pairwise blinded comparisons across conditions (for example, `A vs B` and `B vs C`, plus `A vs C` if needed), dispatching two independent order-swapped read-only `invoke_subagent` judge sessions per pair with its own unique `pair_id` carried on both judge passes and its sealed `phase="eval-judge-map"` row (mapping `Output A`/`Output B` to that pair's two sealed arm labels) per `eval.md` Step 5.2. Step 4 unblinding requires recovering the latest `eval-judge-pairs` manifest and every expected `pair_id`'s latest `eval-judge-map` for that `run_id`, failing closed, discarding affected verdicts, and re-running under a fresh `pair_id` if any expected pair is missing.
 
 ## Step 4: Report, Prune by the Rule, and Encode Failures
 
-Only after passing `eval.md` Step 7's fail-closed `eval-prereg` / `eval-judge-map` gates and unblinding:
+Only after passing `eval.md` Step 7's fail-closed `eval-prereg` / `eval-judge-pairs` / `eval-judge-map` gates and per-pair unblinding:
 
 1. Report the scorecard across Conditions A, B, and C with medians or `pass^k`, replicate spreads, deterministic probe pass rates, and exact UTF-8 byte sizes before and after.
 2. List every doc and skill that was never opened, every leak or blinding defect found in transcripts or logs, and every case where extra text helped or hurt.
