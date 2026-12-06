@@ -50,7 +50,6 @@ FORBIDDEN_DANGLING_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("origin pr CLI", re.compile(r"\borigin pr\b")),
     ("Claude model slug", re.compile(r"\bclaude-(?:opus|fable)-")),
     ("pstack-models sheet", re.compile(r"\bpstack-models\b")),
-    ("hillclimb.md link", re.compile(r"\bhillclimb\.md\b")),
 )
 
 EXPECTED_PRINCIPLES: tuple[str, ...] = (

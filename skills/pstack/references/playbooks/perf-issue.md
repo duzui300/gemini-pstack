@@ -17,4 +17,4 @@ Never guess a bottleneck from reading source alone. Read `references/principles.
    7. **Do it cheaper.** Optimize algorithms, allocations, or data layout last.
    Stop at the earliest mantra that meets the target threshold.
 3. **Implement and verify one change at a time.** If the change crosses module boundaries, run `references/workflows/architect.md` first. Re-run the exact benchmark harness (`>= 5` interleaved A/B runs where feasible), recording median, range, error count, and new limiter. Revert any attempt whose delta sits inside run-to-run noise.
-4. **Package evidence.** Cite baseline, post-fix median, spread, and limiter in the reply and PR (`references/playbooks/opening-a-pr.md`). For multi-round metric optimization campaigns, track iterations with `references/workflows/figure-it-out.md` and `references/workflows/show-me-your-work.md`.
+4. **Package evidence.** Cite baseline, post-fix median, spread, and limiter in the reply and PR (`references/playbooks/opening-a-pr.md`). For sustained multi-round metric optimization campaigns, use `references/playbooks/hillclimb.md`.
