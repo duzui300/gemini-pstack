@@ -2,7 +2,7 @@
 
 Resume mid-task work across sessions, context compactions, or handoffs from durable trails without redoing already-verified work.
 
-Read `references/principles.md` (`Make Operations Idempotent`, `Prove It Works`, `Guard the Context Window`, `Subtract Before You Add`, `Fix Root Causes`). For all GitHub MCP, cross-session `conversations:*`, and Workspace read operations below, follow `references/gemini-tools.md` Sections 1, 2, 3, and 6 (locate the matching `[GitHub MCP Server]` entry, copy its full runtime-scoped name verbatim, expand deferred tools via `retriever:expand_tools`, invoke by that same exact full name, and follow Section 2 pagination and large-diff rules).
+Read `references/principles.md` (`Make Operations Idempotent`, `Prove It Works`, `Guard the Context Window`, `Subtract Before You Add`, `Fix Root Causes`). For GitHub MCP operations below, follow `references/gemini-tools.md` Sections 1 and 2 (locate the matching `[GitHub MCP Server]` entry, copy its exact full runtime-scoped name verbatim, expand via `retriever:expand_tools` when deferred, invoke by that same exact full name, and follow Section 2 pagination and large-diff rules). For `conversations:*` and `drive:*` reads, call their bare tool names directly (expanding deferred `drive:*` tools via `retriever:expand_tools` from `<available_deferred_tools>`) per `references/gemini-tools.md` Sections 3 and 6.
 
 ## Step 1: Collect the Durable Trail
 
