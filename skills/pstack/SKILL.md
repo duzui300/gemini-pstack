@@ -1,6 +1,6 @@
 ---
 name: pstack
-description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, pstack init, pstack doctor, pstack correct, or asks to onboard/bootstrap a repository, mine recurring agent mistakes into structural checks, resume/pickup/take over mid-task work from a durable trail, pause safely and checkpoint mid-task work, create or maintain project verification skills, run autonomous multi-PR queues, audit and ablate agent prose (no-prose), reflect on session learnings into skill edits (reflect), run blinded skill/prompt evals, or run rigorous architectural design, root-cause bug investigation, adversarial code review (interrogate), blast-radius analysis, refactoring with equivalence proof, or structured multi-PR planning.
+description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, pstack init, pstack doctor, pstack correct, or asks to onboard/bootstrap a repository, mine recurring agent mistakes into structural checks, resume/pickup/take over mid-task work from a durable trail, pause safely and checkpoint mid-task work, create or maintain project verification skills, run autonomous multi-PR queues, audit and ablate agent prose (no-prose), reflect on session learnings into skill edits (reflect), run blinded skill/prompt evals, run sustained metric optimization loops (hillclimb), or run rigorous architectural design, root-cause bug investigation, adversarial code review (interrogate), blast-radius analysis, refactoring with equivalence proof, or structured multi-PR planning.
 ---
 # pstack
 
@@ -9,7 +9,7 @@ Rigorous AI-assisted engineering style adapted from Lauren Tan's `pstack` for Ge
 ## When to Use
 
 - The user invokes `pstack`, `poteto-mode`, `/poteto-mode`, `pstack init`, `pstack doctor`, or `pstack correct`.
-- Repository onboarding (`AGENTS.md` + memory card), `0 -> 1` repo scaffolding, mining recurring agent mistakes into structural checks, resuming or picking up mid-task work (`resume`, `pickup`, `take over`, `continue from`), explicitly pausing or checkpointing mid-task work (`pause`, `stop here`, `wrap up`, `checkpoint`), creating or maintaining project-local verification skills, driving an autonomous overnight or multi-PR queue, auditing and ablating agent-facing prose (`no-prose`), reflecting on a run to route durable learnings into existing skills (`reflect`), running preregistered blinded skill or prompt evaluations, non-trivial architecture design, cross-module refactoring, root-cause debugging, performance investigation, blast-radius analysis, or adversarial review where unverified edits would create regressions.
+- Repository onboarding (`AGENTS.md` + memory card), `0 -> 1` repo scaffolding, mining recurring agent mistakes into structural checks, resuming or picking up mid-task work (`resume`, `pickup`, `take over`, `continue from`), explicitly pausing or checkpointing mid-task work (`pause`, `stop here`, `wrap up`, `checkpoint`), creating or maintaining project-local verification skills, driving an autonomous overnight or multi-PR queue, auditing and ablating agent-facing prose (`no-prose`), reflecting on a run to route durable learnings into existing skills (`reflect`), running preregistered blinded skill or prompt evaluations, running sustained iterative metric-improvement loops (`hillclimb`), non-trivial architecture design, cross-module refactoring, root-cause debugging, performance investigation, blast-radius analysis, or adversarial review where unverified edits would create regressions.
 - Skip this skill on simple factual lookups, single-line rewrites, or direct math/logic questions that need zero tools.
 
 ## Resource Loading Rules
@@ -95,6 +95,7 @@ Match the request to the first applicable entry below (copying steps into `artif
 - **Preregistered, blinded evaluation or A/B ablation of skill, prompt, or instruction variants (`eval`, `ablation`, `A/B test skill`, `blinded eval`; takes priority over `autonomous-run` and `maintain-verification-skill` when the user asks to run a blinded eval first, handing off to skill creation/update only after the eval verdict)**: `references/playbooks/eval.md`
 - **Maintaining or auditing drift in an existing project-local verification skill (`maintain-verification-skill`, or requests to update an existing `verify-*` skill)**: `references/workflows/maintain-verification-skill.md` (load directly; do not load `references/workflows/create-verification-skill.md` or route to `references/playbooks/feature.md`)
 - **Explicitly reframing domain terms, sharpening a prompt, or confirming understanding in your own words before an ambiguous build (`reframe`, `sharpen`, `in your own words`, `repeat back`, `playback check`; opt-in only, never auto-invoked on routine turns)**: `references/workflows/reframe.md`
+- **Sustained iterative optimization of one measurable metric against a stop predicate (`hillclimb`, `keep optimizing until`, `multi-round benchmark loop`, or overnight/unattended metric optimization; takes priority over `autonomous-run` and `perf-issue`)**: `references/playbooks/hillclimb.md`
 - **Autonomous multi-slice execution, overnight runs, or sequential PR/issue queue clearing (`autonomous run`, `overnight run`, `clear the queue`, `keep going through the queue`)**: `references/playbooks/autonomous-run.md`
 - **Read-only code audit, architecture walkthrough, or option comparison**: `references/playbooks/investigation.md`
 - **New capability or subsystem behavior inside an existing repository**: `references/playbooks/feature.md`
@@ -102,7 +103,7 @@ Match the request to the first applicable entry below (copying steps into `artif
 - **Behavior-preserving structural cleanup**: `references/playbooks/refactoring.md`
 - **Multi-PR roadmap and dependency checklist (plan only)**: `references/playbooks/multi-phase-plan.md`
 - **Throwaway sandbox experiment to settle an open fork**: `references/playbooks/prototype.md`
-- **Latency, throughput, or resource regression fix**: `references/playbooks/perf-issue.md`
+- **One-off latency, throughput, or resource regression fix**: `references/playbooks/perf-issue.md`
 - **Diff cleanup, structured PR creation, and per-session PR email watcher setup**: `references/playbooks/opening-a-pr.md`
 - **PR status check, review-thread triage, and session-scoped email watcher wakeup**: `references/playbooks/babysit.md`
 - **Creating or updating a Gemini App skill**: load the built-in skill-creator or skill-updater guide and apply `references/workflows/writing.md`
