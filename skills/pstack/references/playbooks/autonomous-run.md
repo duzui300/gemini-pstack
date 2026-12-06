@@ -6,7 +6,7 @@ Drive a multi-slice queue, overnight run, or sequential PR backlog unattended ac
 
 ## Phase 0: Board-First Contract & Stop Bounds
 
-When resuming an active autonomous queue via `references/playbooks/session-pickup.md`, skip re-initializing Phase 0 and enter directly at the matching unfinished phase (`Phase 2`, `Phase 3`, or `Phase 4`) for the first unblocked slice on `artifacts/planner/task.md`.
+When resuming an active autonomous queue via `references/playbooks/session-pickup.md`, skip re-initializing Phase 0: if resuming in a user turn and the current session does not yet have active Track A / Track B schedule(s) matching `## Session Cleanup Gates` (for example after a Phase 1.3 fallback or a new session), run **Phase 1** first to attach them; then skip any slice carrying a `- blocked (<reason>, head <sha>)` latch whose live `head.sha` and `mergeable_state` are unchanged, and enter directly at the matching unfinished phase (`Phase 2`, `Phase 3`, or `Phase 4`) for the first unblocked slice.
 
 Before launching or extending a new autonomous run, initialize or reconcile `artifacts/planner/task.md` (`references/workflows/show-me-your-work.md`) using the standard board sections (`## Active Steps` for ordered one-PR-per-slice items, `## Active PRs & Async Units` for in-flight PRs, and `## Session Cleanup Gates` with one explicit row per created schedule recording its exact `title` and non-empty target list), and log non-trivial forks in `artifacts/planner/decisions.tsv`:
 
@@ -25,7 +25,9 @@ Set up schedules strictly in a **user turn** (`schedules:create_*` and `schedule
 
 ## Phase 2: Skeptical Review & Quality Gate
 
-Every open PR (whether `draft: true` or `draft: false`) must pass L2 sandbox verification (plus L3 CI checks when configured) and a review gate before merge readiness:
+**Blocked-latch entry gate (run first on every wakeup or resume):** Before running `references/playbooks/babysit.md` or `references/workflows/interrogate.md`, check `artifacts/planner/task.md` for `- blocked (<reason>, head <sha>)`. If a PR carries a blocked latch and its live `head.sha` and `mergeable_state` are unchanged (and the user has not issued a decision in the current turn), **skip Phase 2 and Phase 3 for that PR** so wakeups never retry the same stall or re-escalate the same dispute.
+
+For every remaining unblocked open PR (whether `draft: true` or `draft: false`), pass L2 sandbox verification (plus L3 CI checks when configured) and a review gate before merge readiness:
 
 1. **When an external reviewer is active (bot such as Margo or human/team reviewer)**:
    - Run `references/playbooks/babysit.md` in `drive` mode against the live `head.sha`, classifying every comment skeptically (`fix`, `dismiss`, `ask`, or `nit`) against live code, tool contracts, and contract tests.
