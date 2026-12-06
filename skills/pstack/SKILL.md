@@ -95,12 +95,14 @@ Match the request to the first applicable entry below (copying steps into `artif
 - **Latency, throughput, or resource regression fix**: `references/playbooks/perf-issue.md`
 - **Diff cleanup, structured PR creation, and per-session PR email watcher setup**: `references/playbooks/opening-a-pr.md`
 - **PR status check, review-thread triage, and session-scoped email watcher wakeup**: `references/playbooks/babysit.md`
+- **Mining recurring agent mistakes and encoding fixes structurally (`pstack correct`)**: `references/workflows/correct.md`
 - **Creating or updating a Gemini App skill**: load the built-in skill-creator or skill-updater guide and apply `references/workflows/writing.md`
 
 Specialized workflows under `references/workflows/`:
 
 - `references/workflows/architect.md`: sketch types, boundaries, and competing shapes before coding
 - `references/workflows/blast-radius.md`: find non-obvious downstream breakage and prove the one safety fact
+- `references/workflows/correct.md`: mine recurring agent mistakes via GitHub MCP and encode fixes at the highest structural level
 - `references/workflows/interrogate.md`: 3-lens adversarial stress test where only repro-proven bugs survive
 - `references/workflows/reframe.md`: surface expert domain vocabulary (`Reframe`) or deepen task rigor (`Sharpen`)
 - `references/workflows/figure-it-out.md`: custom phased workflow with hypothesis loop for ambiguous initiatives
