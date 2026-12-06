@@ -26,6 +26,7 @@ Concrete runtime contracts, fallbacks, and verified platform quirks for executin
 - **Absolute paths vs user privacy**: `view_file` (`AbsolutePath`) and `write_to_file` (`TargetFile`) require full paths such as `/working_dir/<conversation_id>/artifacts/planner/task.md`, while user-facing replies must never expose raw `/working_dir/...` container paths.
 - **L2 verification scratch**: stage reproducible slices, unit tests, and equivalence checks under `/tmp/pstack-verify/` and run them via `execute_bash`. Clean up scratch directories after handoff.
 - **Gmail-to-network taint**: reading Gmail messages in a session can block outbound HTTP in `execute_bash` (`curl`, Python HTTP clients) and `google:browse`. Run L2 sandbox checks offline in pure Python and perform GitHub operations via GitHub MCP.
+- **Background sandbox tasks**: list running background shell tasks via `manage_task(Action="list")` and stop one cleanly via `manage_task(Action="kill", TaskId="<id>")` (bare tool name, no confirmation card, safe in user-initiated pause turns; never call inside `<Automated subagent execution update>` turns while sibling subagents remain `CONVERSATION_STATUS_ACTIVE`). If `manage_task` is absent in the current runtime, record the running command on `artifacts/planner/task.md` instead.
 
 ## 5. Persistent Session Board & Email Schedules
 
