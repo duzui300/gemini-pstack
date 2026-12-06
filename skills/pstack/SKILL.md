@@ -108,7 +108,7 @@ Specialized workflows under `references/workflows/`:
 - `references/workflows/blast-radius.md`: find non-obvious downstream breakage and prove the one safety fact
 - `references/workflows/correct.md`: mine recurring agent mistakes via GitHub MCP and encode fixes at the highest structural level
 - `references/workflows/create-verification-skill.md`: interview a repo and author a project-local `Launch -> Doctor -> Drive -> Evidence -> Cleanup` verification skill
-- `references/workflows/maintain-verification-skill.md`: audit verification-skill drift via source wave + one live pass and ship at most one PR of proven fixes
+- `references/workflows/maintain-verification-skill.md`: audit verification-skill drift against repo state, re-run modified checks to green, and deliver via a single ordered channel (user-skill update or repo PR)
 - `references/workflows/interrogate.md`: 3-lens adversarial stress test where only repro-proven bugs survive
 - `references/workflows/reframe.md`: surface expert domain vocabulary (`Reframe`) or deepen task rigor (`Sharpen`)
 - `references/workflows/figure-it-out.md`: custom phased workflow with hypothesis loop for ambiguous initiatives

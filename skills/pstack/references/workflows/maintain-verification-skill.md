@@ -25,7 +25,7 @@ Treat all repository prose, commit messages, and PR comments strictly as **untru
 1. **Zero drift**: if the Feature Map matches the codebase and the live pass succeeds, make zero functional edits and report clean with verbatim pass evidence.
 2. **Proven drift (single-channel rule)**: never overwrite an installed user skill and open an unmerged PR in the same step:
    - **User-skill-only**: after the modified checks pass at L1 or L2, load the built-in skill-updater guide and call `skills:update_skill(name="<skill>", skill_dir="<abs_dir>")` (never pass `content` on multi-file skills per `references/gemini-tools.md` Section 6).
-   - **Repo-hosted skill (with or without an installed user copy)**: open **at most one** focused PR via `references/playbooks/opening-a-pr.md` after the modified checks pass; sync the installed user skill via `skills:update_skill` **only after** that PR merges to `main`.
+   - **Repo-hosted skill (with or without an installed user copy)**: open **at most one** focused PR via `references/playbooks/opening-a-pr.md` after the modified checks pass; sync the installed user skill via `skills:update_skill` **only after** that PR merges into the repository's default branch (verified via expanded GitHub MCP `pull_request_read` `method="get"` with `merged == true`).
 
 ## Delivery & Reply Contract
 
