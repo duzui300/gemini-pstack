@@ -11,7 +11,7 @@ Upstream `pstack` ships 60 separate skill directories tailored to a local IDE ch
 - **Zero catalog bloat**: 1 top-level `SKILL.md` router plus on-demand `references/` loaded via `get_skill_resources`.
 - **Single-read principles**: All 24 engineering principles (plus the TypeScript type-discipline table) live in one `references/principles.md` file instead of 24 fragmented micro-files.
 - **Self-contained subagent contract**: Parent and child sandboxes do not share a filesystem, so `SKILL.md` inlines a 5-rule worker contract pasted directly into `invoke_subagent` prompts alongside a single-session fallback when `invoke_subagent` is unavailable.
-- **Zero dangling references**: All 11 retained playbooks and 10 workflows resolve cleanly with `arena`, `deslop`, `no-comments`, `bugbot-triage`, `why`, `how`, `tdd`, `swarm`, and `sharpen` folded inline where needed.
+- **Zero dangling references**: All 11 retained playbooks and 12 workflows resolve cleanly with `arena`, `deslop`, `no-comments`, `bugbot-triage`, `why`, `how`, `tdd`, `swarm`, and `sharpen` folded inline where needed.
 - **4-tier cloud verification (`Prove It Works`)**: Prioritizes (L1) connected local bridge execution, (L2) cloud sandbox minimal repro slices, (L3) remote branch + GitHub Actions CI checks, and (L4) explicit `UNPROVEN AT RUNTIME` disclosure.
 - **Safe PR defaults**: Defaults automated cloud PRs to `draft: true` unless the user explicitly asks for a ready-for-review PR.
 
@@ -45,9 +45,11 @@ skills/pstack/
         ├── benchmark-checklist.md        # 7-question measurement audit before reporting numbers
         ├── blast-radius.md               # 5-level certainty ladder and executable safety proof
         ├── correct.md                    # Mine recurring agent mistakes and encode structural checks
+        ├── create-verification-skill.md  # Interview a repo and author a project-local verification skill
         ├── figure-it-out.md              # Custom auditable workflow when no narrow playbook fits
         ├── init.md                       # Repo onboarding, 0 -> 1 bootstrap, and doctor
         ├── interrogate.md                # 3-lens adversarial review gated on runnable repros
+        ├── maintain-verification-skill.md # Source wave + live pass to fix verification-skill drift
         ├── reframe.md                    # Domain vocabulary reframing + prompt sharpening
         ├── show-me-your-work.md          # Persistent task.md board + append-only TSV decision log
         └── writing.md                    # Unslop prose filter + Diataxis/STE technical writing

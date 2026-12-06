@@ -31,19 +31,21 @@ class ValidateSkillTests(unittest.TestCase):
 
     def test_expected_file_inventory(self) -> None:
         files = sorted(p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file())
-        self.assertEqual(len(files), 25)
+        self.assertEqual(len(files), 27)
         self.assertIn("SKILL.md", files)
         self.assertIn("references/principles.md", files)
         self.assertIn("references/NOTICE.md", files)
         self.assertIn("references/gemini-tools.md", files)
         self.assertIn("references/workflows/correct.md", files)
+        self.assertIn("references/workflows/create-verification-skill.md", files)
+        self.assertIn("references/workflows/maintain-verification-skill.md", files)
         self.assertIn("references/playbooks/session-pickup.md", files)
         self.assertIn("references/playbooks/pause-safely.md", files)
         self.assertIn("references/workflows/init.md", files)
         playbooks = [f for f in files if f.startswith("references/playbooks/")]
         workflows = [f for f in files if f.startswith("references/workflows/")]
         self.assertEqual(len(playbooks), 11)
-        self.assertEqual(len(workflows), 10)
+        self.assertEqual(len(workflows), 12)
         self.assertEqual(len(EXPECTED_PRINCIPLES), 24)
 
     def test_detects_em_dash_hr_unclosed_fence_bad_python_and_nul_byte(self) -> None:
