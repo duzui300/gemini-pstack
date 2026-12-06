@@ -31,7 +31,7 @@ class ValidateSkillTests(unittest.TestCase):
 
     def test_expected_file_inventory(self) -> None:
         files = sorted(p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file())
-        self.assertEqual(len(files), 28)
+        self.assertEqual(len(files), 29)
         self.assertIn("SKILL.md", files)
         self.assertIn("references/principles.md", files)
         self.assertIn("references/NOTICE.md", files)
@@ -42,10 +42,11 @@ class ValidateSkillTests(unittest.TestCase):
         self.assertIn("references/playbooks/session-pickup.md", files)
         self.assertIn("references/playbooks/pause-safely.md", files)
         self.assertIn("references/playbooks/autonomous-run.md", files)
+        self.assertIn("references/playbooks/eval.md", files)
         self.assertIn("references/workflows/init.md", files)
         playbooks = [f for f in files if f.startswith("references/playbooks/")]
         workflows = [f for f in files if f.startswith("references/workflows/")]
-        self.assertEqual(len(playbooks), 12)
+        self.assertEqual(len(playbooks), 13)
         self.assertEqual(len(workflows), 12)
         self.assertEqual(len(EXPECTED_PRINCIPLES), 24)
 
