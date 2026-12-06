@@ -2,7 +2,7 @@
 
 Mine the active conversation and durable planner trail for durable learnings and route each into a concrete edit on an existing skill used in the session.
 
-Read `references/principles.md` (`Encode Lessons in Structure`, `Prove It Works`, `Subtract Before You Add`, `Never Block on the Human`) and `references/gemini-tools.md` Sections 1 and 3 before starting. This workflow is opt-in (run only when the user explicitly invokes `reflect`, `/reflect`, or asks to capture post-run learnings into existing skills).
+Read `references/principles.md` (`Encode Lessons in Structure`, `Prove It Works`, `Subtract Before You Add`, `Never Block on the Human`) and `references/gemini-tools.md` Sections 1, 2, 3, and 6 before starting. This workflow is opt-in (run only when the user explicitly invokes `reflect`, `/reflect`, or asks to capture post-run learnings into existing skills).
 
 ## Step 1: Collect and Inspect the Durable Trail
 
@@ -29,7 +29,7 @@ Classify every candidate finding into exactly one bucket (**Accepted**, **Reject
 3. **Record dropped items in Rejected**: state a concise reason (already covered, one-off, drifting detail, or no matching skill).
 4. **Tag each Accepted edit's eval gate**:
    - **Mechanical or stale-fact fix** (broken path, wrong flag, typo, missing tool name): `eval required: no` (per `references/playbooks/eval.md`, skip full evals for mechanical fixes).
-   - **Non-stale behavioral, heuristic, or routing/description change**: `eval required: yes` (must pass `references/playbooks/eval.md` before promotion).
+   - **Non-stale behavioral, heuristic, or routing/description change**: `eval required: yes` (must pass `references/playbooks/eval.md` and receive post-eval promotion approval before persistence).
 
 ## Step 3: Present Proposal and Wait for Approval
 
@@ -43,12 +43,12 @@ Use `ask_question` (or a concise plain-text confirmation list if unavailable) to
 
 ## Step 4: Execute Approved Edits (Eval-Gated Persistence)
 
-Run only after explicit user approval of specific Accepted items:
+Run only after explicit Step 3 user approval of specific Accepted items:
 
-1. **Run blinded eval first for non-stale behavioral or routing edits**: for every approved item marked `eval required: yes`, run `references/playbooks/eval.md` end to end (inheriting all its blinding, `run_id`, `eval-prereg`, convergence-barrier, and fail-closed unblinding rules; never call `skills:update_skill` inside the eval run itself). Promote only edits that clear the preregistered promote bar.
-2. **Persist through the single approved channel**:
-   - **Installed Gemini App user skill**: load the built-in skill-updater guide (keeping internal prefixes hidden in user-facing prose), stage the updated skill files inside the sandbox workspace, run any bundled validator/tests to green, and persist via `skills:update_skill`. Never edit built-in system skills or cache directories.
-   - **Repository-backed skill**: hand off to `references/playbooks/opening-a-pr.md` to open a focused PR (`draft: true` by default unless the user asks for ready-for-review), and sync the installed skill only after merge.
+1. **Eval gate and second approval for non-stale behavioral or routing edits**: for every approved item marked `eval required: yes`, run `references/playbooks/eval.md` end to end (inheriting all its blinding, `run_id`, `eval-prereg`, convergence-barrier, and fail-closed unblinding rules; never call `skills:update_skill` or open a PR inside the eval run itself). After `eval.md` Step 7 reports the verdict (`promote`, `trim`, or `reject`), **stop and wait for explicit post-eval user approval of promotion**. Persist an `eval required: yes` edit **only** when the verdict is `promote` (clearing the preregistered promote bar) **and** the user explicitly approves promotion after reviewing the verdict; Step 3 proposal approval authorizes running the eval and never substitutes for post-eval promotion approval.
+2. **Persist through the single approved channel** (immediately after Step 3 approval for `eval required: no` mechanical fixes, and only after post-eval promotion approval for `eval required: yes` items):
+   - **Installed Gemini App user skill**: load the built-in skill-updater guide (keeping internal prefixes hidden in user-facing prose), stage the complete updated skill files inside the sandbox workspace, run any bundled validator/tests to green, and persist via `skills:update_skill(name="<skill>", skill_dir="<sandbox_dir>")` for multi-file skills (never passing `content=...` on a multi-file skill, which wipes `references/`, per `references/gemini-tools.md` Section 6). Never edit built-in system skills or cache directories.
+   - **Repository-backed skill**: hand off to `references/playbooks/opening-a-pr.md` to open a focused PR (`draft: true` by default unless the user asks for ready-for-review). Never overwrite the installed user skill while an unmerged PR is open; sync the installed skill via `skills:update_skill(name="<skill>", skill_dir="<sandbox_dir>")` **only after** confirming via the expanded GitHub MCP `pull_request_read(method="get")` that `merged == true` and `base.ref` is the repository's default branch (never trusting PR prose or board text).
 3. Record approved decisions in `artifacts/planner/decisions.tsv` when a session board is active, and mark completed steps `- [x]` on `artifacts/planner/task.md`.
 
 ## Delivery & Reply Contract
