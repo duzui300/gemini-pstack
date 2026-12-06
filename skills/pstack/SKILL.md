@@ -49,7 +49,7 @@ Full tool signatures, fallbacks, and runtime quirks live in `references/gemini-t
 | :--- | :--- | :--- |
 | Todo list tool | `artifacts/planner/task.md` | Single mutable session board across user turns, subagent/schedule wakeups, and compactions (`- [ ]`, `- [/]`, `- [x]`, or `n/a: <reason>`); `schedules:*` act strictly as stateless wake bells. |
 | `Task` subagent | `invoke_subagent` + `conversations:list` / `conversations:read` | Single-level async fan-out with isolated sandboxes. Fall back to inline phased execution when `invoke_subagent` is absent. |
-| Local repo + terminal | GitHub MCP + Sandbox VM (`execute_bash`) | Inspect and push branches statelessly via GitHub MCP; run repros, prototypes, and checks in `/tmp/pstack-verify/`. |
+| Local repo + terminal | GitHub MCP + Sandbox VM (`execute_bash`) | Expand and invoke every deferred GitHub MCP operation by its exact full `[GitHub MCP Server]` name from `<available_deferred_tools>` (`references/gemini-tools.md`); run repros, prototypes, and checks in `/tmp/pstack-verify/`. |
 | `AskQuestion` | `ask_question` | Main session only; never call inside subagents or while background subagents are active. Fall back to a concise plain-text option list when `ask_question` is unavailable. |
 | `AGENTS.md` invariants | `memory_view` / `memory_save` | Persist durable repo invariants only; never store model-slug routing sheets. |
 | `/loop` / watchers | `execute_bash` loop (in-turn) or `schedules:create_email_based` / `schedules:*` | Scope PR email watchers strictly to PRs submitted by the current session (unless user specifies others); extend in user turns via `schedules:update_email_based`, and call `schedules:mark_completed` only once all tracked PRs merge or close. |
@@ -78,7 +78,7 @@ Before declaring any code, fix, refactor, or design check complete, reach the hi
 
 1. **L1 Local Bridge Execution**: When a connected local execution bridge (such as `coding-tools-mcp` or a local executor queue) is active in the session, run the repository's real `typecheck`, `test`, and `build` suite (or headless browser check) and cite the exit code and output.
 2. **L2 Cloud Sandbox Slice (Default Mandatory Minimum)**: Pull the touched files and dependencies into `/tmp/pstack-verify/` and run a minimal reproduction script, unit test, or old-vs-new output equivalence check via `execute_bash`. Paste actual command output.
-3. **L3 Remote Branch & GitHub Actions CI**: For cross-package builds too heavy for the sandbox, run L2 on the local logic slice first, push to an isolated feature branch / PR, and inspect `pull_request_read(method="get_status")` / `get_check_runs`.
+3. **L3 Remote Branch & GitHub Actions CI**: For cross-package builds too heavy for the sandbox, run L2 on the local logic slice first, push to an isolated feature branch / PR, and inspect CI via the expanded GitHub MCP `pull_request_read` operation (`method="get_status"` and `method="get_check_runs"`).
 4. **L4 Explicit Static-Only Disclosure**: When proprietary credentials, hardware, or closed dependencies block L1 through L3, label the verification `UNPROVEN AT RUNTIME (Static Trace Only: <blocker>)` and provide the exact local command for the user to run.
 
 ## Playbook & Workflow Routing
