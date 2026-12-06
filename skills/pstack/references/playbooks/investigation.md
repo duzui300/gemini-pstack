@@ -6,7 +6,7 @@ Investigation requests are read-only. They produce a grounded architectural expl
 
 ## Steps
 
-1. **Trace the target code and history.** Inspect the live implementation via GitHub MCP or sandbox files. When the question asks *why* something is shaped a certain way (design rationale, regressions, historical thresholds), also inspect the introducing commits and PR discussions (`list_commits`, `get_commit`, `pull_request_read`): cite what authors explicitly wrote, label your own inferences as `[inferred]`, and state what the historical record leaves unanswered.
+1. **Trace the target code and history.** Inspect the live implementation via GitHub MCP or sandbox files. When the question asks *why* something is shaped a certain way (design rationale, regressions, historical thresholds), also inspect the introducing commits and PR discussions (via the expanded GitHub MCP `list_commits`, `get_commit`, and `pull_request_read` operations per `references/gemini-tools.md` Section 1): cite what authors explicitly wrote, label your own inferences as `[inferred]`, and state what the historical record leaves unanswered.
 2. **Record throughput checkpoint.** In `artifacts/planner/task.md` (if multi-step), note: `throughput checkpoint: n/a, read-only investigation`.
 3. **Synthesize the output.**
    - For system walkthroughs ("how does X work", ownership, layering): structure as `Overview`, `Key Concepts`, `How It Works`, `Where Things Live` (with exact `file:line` links), and `Gotchas` so an engineer new to the module can work in it confidently.

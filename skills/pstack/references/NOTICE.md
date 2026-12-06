@@ -6,6 +6,15 @@
 - **Upstream `deslop` checklist concepts**: [`cursor/plugins/tree/main/cursor-team-kit/skills/deslop`](https://github.com/cursor/plugins/tree/main/cursor-team-kit/skills/deslop) (`Copyright (c) 2026 Cursor`, MIT License).
 - **Cross-runtime adaptation analysis**: informed by [`michael-denyer/pstack-claude`](https://github.com/michael-denyer/pstack-claude) (`Copyright (c) 2026 Michael Denyer`, MIT License).
 
+## Intentional Gemini App Policy Forks
+
+Deviations from upstream Cursor `pstack` that are deliberate architectural choices rather than missing ports:
+
+- **Single multi-file skill**: bundled as one `skills/pstack/` directory with on-demand `references/` instead of 60 separate top-level skills (prevents catalog bloat).
+- **3-lens interrogation**: replaces cross-vendor model arenas with three orthogonal attack-surface lenses (`references/workflows/interrogate.md`) because Gemini App subagents share one model pool.
+- **Draft-safe PR defaults**: defaults cloud-authored PRs to `draft: true` and forbids silent auto-merge unless explicitly authorized in the current turn or by a repo rule (`references/playbooks/opening-a-pr.md`, `references/playbooks/babysit.md`).
+- **Stateless GitHub MCP + cloud sandbox**: replaces local `git worktree` fan-out and IDE transcript paths with GitHub MCP branches, `/tmp/pstack-verify/` L2 slices, and `artifacts/planner/task.md` (`references/gemini-tools.md`).
+
 ## MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

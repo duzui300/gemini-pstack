@@ -14,9 +14,10 @@ Rigorous AI-assisted engineering style adapted from Lauren Tan's `pstack` for Ge
 
 ## Resource Loading Rules
 
-All bundled files use paths relative to this skill's root directory. After loading `SKILL.md`, batch every resource needed for the current step into a single `get_skill_resources` call (`name="pstack"`):
+All bundled files use paths relative to this skill's root directory. After loading `SKILL.md`, batch every resource needed for the current step into a single `get_skill_resources` call (`name="user:pstack"`, or the catalog name shown in `<user_extensions_catalog>`, keeping prefixes hidden in user-facing prose):
 
 - Read `references/principles.md` whenever one or more principles below govern a design, refactor, test, or verification choice.
+- Read `references/gemini-tools.md` whenever a task hits Gemini App tool boundaries, subagent convergence, GitHub MCP limits, sandbox paths, or email schedules.
 - Read the matching playbook under `references/playbooks/<name>.md` before starting multi-step execution.
 - Read the matching workflow under `references/workflows/<name>.md` whenever a routing rule, non-negotiable rule, or any step references it.
 
@@ -28,7 +29,7 @@ All bundled files use paths relative to this skill's root directory. After loadi
 4. **Name data shapes before writing logic.** Across module or function boundaries, run `references/workflows/architect.md`. For contested designs or high-risk diffs, run `references/workflows/interrogate.md` or `references/workflows/blast-radius.md`.
 5. **Clean prose and structured writing.** Apply `references/workflows/writing.md` to replies, docs, commit messages, and PR bodies. Preserve `[Title](URL)` Markdown links, target-repository indentation conventions, and CJK punctuation. Never use em-dashes or horizontal rules.
 6. **Vet every benchmark number.** Before trusting or reporting a speedup, latency, or regression figure, check `references/workflows/benchmark-checklist.md`.
-7. **Maintain a session board and audit trail across turns and wakeups.** Whenever a run spans 3+ steps, `invoke_subagent` workers, `schedules:*` wakeups, or multiple PRs, load `references/workflows/show-me-your-work.md`: reconcile and update `artifacts/planner/task.md` on every user turn, wakeup, and post-compaction resume, and log key forks in `artifacts/planner/decisions.tsv`. Never expose raw `/working_dir/...` container paths to the user.
+7. **Maintain a session board and audit trail across turns and wakeups.** Whenever a run spans 3+ steps, `invoke_subagent` workers, `schedules:*` wakeups, or multiple PRs, load `references/workflows/show-me-your-work.md`: reconcile and update `artifacts/planner/task.md` on every user turn, scheduled wakeup, post-compaction resume, and after all dispatched subagents converge (deferring board updates while sibling subagents remain active), and log key forks in `artifacts/planner/decisions.tsv`. Never expose raw `/working_dir/...` container paths to the user.
 8. **Candor over sycophancy.** No is an acceptable answer. Push back directly with evidence when a premise is flawed, a scope addition does not earn its complexity, or a guard hides a root cause.
 
 ## Principles Index
@@ -42,11 +43,13 @@ Full definitions and TypeScript type-discipline rules live in `references/princi
 
 ## Gemini App Primitive Mapping
 
+Full tool signatures, fallbacks, and runtime quirks live in `references/gemini-tools.md`:
+
 | Upstream Concept | Gemini App Equivalent | Operational Rule |
 | :--- | :--- | :--- |
 | Todo list tool | `artifacts/planner/task.md` | Single mutable session board across user turns, subagent/schedule wakeups, and compactions (`- [ ]`, `- [/]`, `- [x]`, or `n/a: <reason>`); `schedules:*` act strictly as stateless wake bells. |
 | `Task` subagent | `invoke_subagent` + `conversations:list` / `conversations:read` | Single-level async fan-out with isolated sandboxes. Fall back to inline phased execution when `invoke_subagent` is absent. |
-| Local repo + terminal | GitHub MCP + Sandbox VM (`execute_bash`) | Inspect and push branches statelessly via GitHub MCP; run repros, prototypes, and checks in `/tmp/pstack-verify/`. |
+| Local repo + terminal | GitHub MCP + Sandbox VM (`execute_bash`) | Expand and invoke every deferred GitHub MCP operation by its exact full `[GitHub MCP Server]` name from `<available_deferred_tools>` (`references/gemini-tools.md`); run repros, prototypes, and checks in `/tmp/pstack-verify/`. |
 | `AskQuestion` | `ask_question` | Main session only; never call inside subagents or while background subagents are active. Fall back to a concise plain-text option list when `ask_question` is unavailable. |
 | `AGENTS.md` invariants | `memory_view` / `memory_save` | Persist durable repo invariants only; never store model-slug routing sheets. |
 | `/loop` / watchers | `execute_bash` loop (in-turn) or `schedules:create_email_based` / `schedules:*` | Scope PR email watchers strictly to PRs submitted by the current session (unless user specifies others); extend in user turns via `schedules:update_email_based`, and call `schedules:mark_completed` only once all tracked PRs merge or close. |
@@ -57,7 +60,7 @@ Parent and child sessions do not share `/working_dir` files, and subagents canno
 
 - **When `invoke_subagent` is unavailable** (or the task touches 1 to 2 files): execute phases sequentially in the current session and run an independent verification script before finishing.
 - **When fanning out via `invoke_subagent`**: partition into non-overlapping slices, include today's date, exact repository/branch/commit SHA, and `@GitHub MCP Server` when GitHub reads are needed. Keep subagents read-only; perform final GitHub/Workspace writes from the main session after verifying outputs.
-- **Wakeup safety**: never emit `ask_question` or write-confirmation cards while waiting on active subagents, or completion wakeups will drop. On wakeup, check `conversations:list(only_return_subagents=true)` first.
+- **Wakeup safety**: never emit `ask_question` or write-confirmation cards while waiting on active subagents, or completion wakeups will drop. On `<Automated subagent execution update>`, call `conversations:list(only_return_subagents=true)` first; if any sibling subagent remains active, make no further tool calls and return the runtime wait token until all dispatched subagents complete.
 - **Inline Worker Contract** (paste verbatim into every `invoke_subagent` prompt):
 
 ```text
@@ -75,7 +78,7 @@ Before declaring any code, fix, refactor, or design check complete, reach the hi
 
 1. **L1 Local Bridge Execution**: When a connected local execution bridge (such as `coding-tools-mcp` or a local executor queue) is active in the session, run the repository's real `typecheck`, `test`, and `build` suite (or headless browser check) and cite the exit code and output.
 2. **L2 Cloud Sandbox Slice (Default Mandatory Minimum)**: Pull the touched files and dependencies into `/tmp/pstack-verify/` and run a minimal reproduction script, unit test, or old-vs-new output equivalence check via `execute_bash`. Paste actual command output.
-3. **L3 Remote Branch & GitHub Actions CI**: For cross-package builds too heavy for the sandbox, run L2 on the local logic slice first, push to an isolated feature branch / PR, and inspect `pull_request_read(method="get_status")` / `get_check_runs`.
+3. **L3 Remote Branch & GitHub Actions CI**: For cross-package builds too heavy for the sandbox, run L2 on the local logic slice first, push to an isolated feature branch / PR, and inspect CI via the expanded GitHub MCP `pull_request_read` operation (`method="get_status"` and `method="get_check_runs"`).
 4. **L4 Explicit Static-Only Disclosure**: When proprietary credentials, hardware, or closed dependencies block L1 through L3, label the verification `UNPROVEN AT RUNTIME (Static Trace Only: <blocker>)` and provide the exact local command for the user to run.
 
 ## Playbook & Workflow Routing
@@ -105,4 +108,5 @@ Specialized workflows under `references/workflows/`:
 - `references/workflows/show-me-your-work.md`: persistent `task.md` session board, universal wakeup loop, and `decisions.tsv` audit log
 - `references/workflows/writing.md`: `Unslop` filter + Diataxis/Google/STE technical writing rules
 - `references/workflows/init.md`: repo onboarding (`AGENTS.md` + memory card), `0 -> 1` scaffold bootstrap, and environment doctor
-- `references/NOTICE.md`: MIT license notices and upstream version provenance
+- `references/gemini-tools.md`: Gemini App harness tool contracts, fallbacks, and runtime quirks
+- `references/NOTICE.md`: MIT license notices, intentional Gemini App policy forks, and upstream provenance

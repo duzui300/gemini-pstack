@@ -25,7 +25,8 @@ README.md                                 # Overview and setup guide
 skills/pstack/
 ├── SKILL.md                              # Router, primitive map, worker contract, verification ladder
 └── references/
-    ├── NOTICE.md                         # MIT notices and upstream commit baseline
+    ├── NOTICE.md                         # MIT notices, policy forks, and upstream commit baseline
+    ├── gemini-tools.md                   # Gemini App harness tool contracts, fallbacks, and quirks
     ├── principles.md                     # All 24 principles + TypeScript type-discipline rules
     ├── playbooks/
     │   ├── babysit.md                    # Stateless GitHub MCP PR status + review-thread triage
@@ -45,7 +46,7 @@ skills/pstack/
         ├── init.md                       # Repo onboarding, 0 -> 1 bootstrap, and doctor
         ├── interrogate.md                # 3-lens adversarial review gated on runnable repros
         ├── reframe.md                    # Domain vocabulary reframing + prompt sharpening
-        ├── show-me-your-work.md          # Append-only TSV decision log in sandbox planner dir
+        ├── show-me-your-work.md          # Persistent task.md board + append-only TSV decision log
         └── writing.md                    # Unslop prose filter + Diataxis/STE technical writing
 tools/
 └── validate.py                           # Structural, frontmatter, link, and style validator
