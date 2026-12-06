@@ -91,6 +91,7 @@ Match the request to the first applicable entry below (copying steps into `artif
 - **Mining recurring agent mistakes and encoding fixes structurally (`pstack correct`, or requests to mine repeated failures into structural checks)**: `references/workflows/correct.md` (load directly; do not route to `references/playbooks/feature.md`, `references/playbooks/bug-fix.md`, `references/playbooks/refactoring.md`, or `references/playbooks/babysit.md`)
 - **Creating a new project-local verification skill (`create-verification-skill`, or requests to build a new repo `verify-*` skill)**: `references/workflows/create-verification-skill.md` (load directly; do not load `references/workflows/maintain-verification-skill.md` or route to `references/playbooks/feature.md`)
 - **Maintaining or auditing drift in an existing project-local verification skill (`maintain-verification-skill`, or requests to update an existing `verify-*` skill)**: `references/workflows/maintain-verification-skill.md` (load directly; do not load `references/workflows/create-verification-skill.md` or route to `references/playbooks/feature.md`)
+- **Explicitly reframing domain terms, sharpening a prompt, or confirming understanding in your own words before an ambiguous build (`reframe`, `sharpen`, `in your own words`, `repeat back`, `playback check`; opt-in only, never auto-invoked on routine turns)**: `references/workflows/reframe.md`
 - **Read-only code audit, architecture walkthrough, or option comparison**: `references/playbooks/investigation.md`
 - **New capability or subsystem behavior inside an existing repository**: `references/playbooks/feature.md`
 - **Defect reproduction, root-cause binary search, and minimal fix**: `references/playbooks/bug-fix.md`
@@ -110,7 +111,7 @@ Specialized workflows under `references/workflows/`:
 - `references/workflows/create-verification-skill.md`: interview a repo and author a project-local `Launch -> Doctor -> Drive -> Evidence -> Cleanup` verification skill
 - `references/workflows/maintain-verification-skill.md`: audit verification-skill drift against repo state, re-run modified checks to green, and deliver via a single ordered channel (user-skill update or repo PR)
 - `references/workflows/interrogate.md`: 3-lens adversarial stress test where only repro-proven bugs survive
-- `references/workflows/reframe.md`: surface expert domain vocabulary (`Reframe`) or deepen task rigor (`Sharpen`)
+- `references/workflows/reframe.md`: surface expert domain vocabulary (`Reframe`), deepen task rigor (`Sharpen`), or run an opt-in playback confirmation gate (`In Your Own Words`)
 - `references/workflows/figure-it-out.md`: custom phased workflow with hypothesis loop for ambiguous initiatives
 - `references/workflows/benchmark-checklist.md`: 7-point audit for performance and evaluation numbers
 - `references/workflows/show-me-your-work.md`: persistent `task.md` session board, universal wakeup loop, and `decisions.tsv` audit log
