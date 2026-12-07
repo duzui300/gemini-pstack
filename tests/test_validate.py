@@ -31,7 +31,7 @@ class ValidateSkillTests(unittest.TestCase):
 
     def test_expected_file_inventory(self) -> None:
         files = sorted(p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file())
-        self.assertEqual(len(files), 33)
+        self.assertEqual(len(files), 35)
         self.assertIn("SKILL.md", files)
         self.assertIn("references/principles.md", files)
         self.assertIn("references/NOTICE.md", files)
@@ -48,10 +48,12 @@ class ValidateSkillTests(unittest.TestCase):
         self.assertIn("references/workflows/no-prose.md", files)
         self.assertIn("references/workflows/reflect.md", files)
         self.assertIn("references/workflows/update.md", files)
+        self.assertIn("references/workflows/teach.md", files)
+        self.assertIn("references/workflows/no-comments.md", files)
         playbooks = [f for f in files if f.startswith("references/playbooks/")]
         workflows = [f for f in files if f.startswith("references/workflows/")]
         self.assertEqual(len(playbooks), 14)
-        self.assertEqual(len(workflows), 15)
+        self.assertEqual(len(workflows), 17)
         self.assertEqual(len(EXPECTED_PRINCIPLES), 24)
 
     def test_detects_em_dash_hr_unclosed_fence_bad_python_and_nul_byte(self) -> None:
@@ -366,8 +368,28 @@ class ValidateSkillTests(unittest.TestCase):
             "pstack queue",
             "pstack review",
             "pstack interrogate",
+            "pstack blast-radius",
+            "pstack how",
+            "pstack why",
+            "pstack teach",
+            "pstack bro",
+            "pstack unslop",
+            "pstack sharpen",
+            "pstack in-your-own-words",
+            "pstack tdd",
+            "pstack no-comments",
             "pstack hillclimb",
             "pstack reframe",
+            "/poteto-help",
+            "/teach",
+            "/bro",
+            "/how",
+            "/why",
+            "/sharpen",
+            "/blast-radius",
+            "/tdd",
+            "/no-comments",
+            "/unslop",
         )
         for cmd in core_commands:
             self.assertIn(f"`{cmd}`", skill_txt, cmd)

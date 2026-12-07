@@ -7,7 +7,7 @@ Invoked at the end of implementation playbooks when delivering changes to GitHub
 Inspect every changed line against the base branch before pushing:
 
 1. **Cut AI code slop**: remove narrating comments that restate what code does, unrequested `any` casts, defensive `try/catch` or nil checks inside trusted internal paths, and deep nesting where early returns read cleaner. Match surrounding file conventions.
-2. **Keep only load-bearing comments**: retain comments only when they document an external protocol quirk, non-obvious algorithmic invariant, benchmark justification, or genuine external constraint (`Why`, never `What`). Replace "do not remove" folklore comments with a type constraint or test whenever possible (`Encode Lessons in Structure`).
+2. **Keep only load-bearing comments**: retain comments only when they document an external protocol quirk, non-obvious algorithmic invariant, benchmark justification, or genuine external constraint (`Why`, never `What`, per `references/workflows/no-comments.md`). Replace "do not remove" folklore comments with a type constraint or test whenever possible (`Encode Lessons in Structure`).
 3. **Verify clean commit slicing**: create an isolated feature branch and push cohesive, verifiable commits via the expanded GitHub MCP operations (`create_branch`, `create_or_update_file`, or `push_files` per `references/gemini-tools.md` Section 1) free of scratch files or unrelated edits.
 
 ## Title, Body, and Draft Policy

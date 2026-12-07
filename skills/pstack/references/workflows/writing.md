@@ -1,4 +1,4 @@
-# Unslop & Technical Writing Workflow
+# Unslop & Technical Writing Workflow (`pstack unslop` / `/unslop`)
 
 Apply these rules to chat replies, architecture docs, READMEs, commit messages, and PR descriptions so an engineer understands every sentence on the first read.
 
@@ -48,3 +48,10 @@ When authoring or reviewing standalone documentation, pick **one Diataxis mode**
 
 - Follow the target repository's existing code indentation (spaces or tabs) in code blocks.
 - Every file count, CLI flag, or directory tree in a README or PR must be verified against the commit that lands it, accompanied by the command that checks it.
+
+## Part 3: Standalone Prose Cleanup Mode (`pstack unslop` / `/unslop`)
+
+When invoked directly via `pstack unslop` or `/unslop` on user-supplied prose, a draft message, a PR body, or target documentation files:
+
+1. Scan the target text against every rule in **Part 1** (and **Part 2** when editing technical docs), stripping AI tells, vague claims, filler glue, and banned punctuation while preserving every concrete fact, link, code identifier, and the author's intended tone.
+2. Deliver the cleaned text directly without narrating which rule numbers fired (when targeting repository or workspace files, apply the edits cleanly and verify Markdown fence, link, and list-spacing hygiene).

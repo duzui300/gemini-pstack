@@ -1,8 +1,8 @@
-# Reframe, Sharpen & Playback Workflow
+# Reframe, Sharpen & Playback Workflow (`reframe`, `sharpen`, `in-your-own-words`)
 
-Use **Reframe** when a problem description uses ad hoc terms and needs established domain concepts; use **Sharpen** when a prompt or plan is too shallow and needs expert rigor without scope bloat; use **In Your Own Words** as an explicit, opt-in playback confirmation gate before starting a build when the user asks for it.
+Use **Reframe** (`pstack reframe`, `/reframe`) when a problem description uses ad hoc terms and needs established domain concepts; use **Sharpen** (`pstack sharpen`, `/sharpen`) when a prompt or plan is too shallow and needs expert rigor without scope bloat; use **In Your Own Words** (`pstack in-your-own-words`, `/in-your-own-words`) as an explicit, opt-in playback confirmation gate before starting a build when the user asks for it.
 
-## Mode A: Reframe (Domain Vocabulary & Prior Art)
+## Mode A: Reframe (`pstack reframe` / `/reframe`)
 
 Ground strictly in the user's actual files, code, and description. If the description could refer to 2 to 3 distinct underlying problems, distinguish them first (naming each problem and its diagnostic tell), then pick the primary match and explain why.
 
@@ -15,7 +15,7 @@ Ground strictly in the user's actual files, code, and description. If the descri
 3. **Surface blind spots**: name the invariant or failure mode the user did not mention yet will hit in production.
 4. **Rewrite the problem statement** concisely using the exact domain vocabulary.
 
-## Mode B: Sharpen (Deeper Rigor, Not Wider Scope)
+## Mode B: Sharpen (`pstack sharpen` / `/sharpen`)
 
 Make the task deeper rather than adding extra features. Answer four questions concisely before rewriting the brief:
 
@@ -24,11 +24,11 @@ Make the task deeper rather than adding extra features. Answer four questions co
 3. What deterministic methods or verification scripts apply?
 4. What objective external check (beyond model or author opinion) proves the result is right?
 
-Then produce a **rewritten execution prompt** instructing the agent to settle empirical forks via `references/playbooks/prototype.md` and reserve only true product/preference calls for the user.
+Then produce a **rewritten execution prompt** instructing the agent to settle empirical forks via `references/playbooks/prototype.md` and reserve only true product/preference calls for the user. **Stop and return the rewritten prompt without executing the underlying task** unless the user explicitly asked to chain execution immediately.
 
-## Mode C: In Your Own Words (Playback Confirmation Gate)
+## Mode C: In Your Own Words (`pstack in-your-own-words` / `/in-your-own-words`)
 
-**Explicit opt-in only.** Run Mode C only when the user explicitly asks for playback confirmation (`in your own words`, `repeat back`, `playback check`, `confirm understanding before building`). Never auto-invoke Mode C on routine turns, on standalone `reframe` or `sharpen` requests, or on high-cost/ambiguous tasks where the user did not ask for playback: for those tasks, settle empirical technical forks via `references/playbooks/prototype.md`, ask a single `ask_question` only for unsettled product preferences, and proceed with reversible drafting and branch preparation under `Never Block on the Human`.
+**Explicit opt-in only.** Run Mode C only when the user explicitly asks for playback confirmation (`pstack in-your-own-words`, `/in-your-own-words`, `in your own words`, `repeat back`, `playback check`, `confirm understanding before building`). Never auto-invoke Mode C on routine turns, on standalone `reframe` or `sharpen` requests, or on high-cost/ambiguous tasks where the user did not ask for playback: for those tasks, settle empirical technical forks via `references/playbooks/prototype.md`, ask a single `ask_question` only for unsettled product preferences, and proceed with reversible drafting and branch preparation under `Never Block on the Human`.
 
 **Gemini App runtime rule:** Run Mode C strictly in the **main session** with zero active background subagents. Never call `ask_question` inside `invoke_subagent` workers or while sibling subagents are running (otherwise completion wakeups drop; see `references/gemini-tools.md`). When `ask_question` is unavailable, ask for confirmation in concise plain text.
 
