@@ -1,6 +1,6 @@
 ---
 name: pstack
-description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, /poteto-help, or any pstack or slash command (help, status, update, init, doctor, correct, pause, resume, plan, arch, review, interrogate, blast-radius, how, why, teach, reframe, sharpen, in-your-own-words, tdd, no-comments, unslop, bro, pr, babysit, queue, eval, hillclimb, no-prose, reflect), or asks to onboard/bootstrap a repo, sync pstack, teach or explain code/history, restate jargon plainly, audit comments or prose, run test-first fixes, create/maintain verification skills, drive multi-PR queues, run blinded evals, hillclimb metrics, or run rigorous design, debugging, adversarial review, or refactoring.
+description: Rigorous engineering workflows, 24 design principles, and cloud-verified playbooks adapted from Poteto's pstack for Gemini App. Use when the user mentions pstack, poteto-mode, /poteto-mode, /poteto-help, or any pstack or slash command (help, status, update, init, doctor, correct, pause, resume, plan, arch, architect, review, interrogate, blast-radius, how, why, teach, reframe, sharpen, in-your-own-words, tdd, no-comments, unslop, bro, pr, babysit, queue, eval, hillclimb, no-prose, reflect), or asks to onboard/bootstrap a repo, sync pstack, teach or explain code/history, restate jargon plainly, audit comments or prose, run test-first fixes, create/maintain verification skills, drive multi-PR queues, run blinded evals, hillclimb metrics, or run rigorous design, debugging, adversarial review, or refactoring.
 ---
 # pstack
 
@@ -103,7 +103,7 @@ Both `pstack <command>` and upstream slash forms (`/<command>`) work interchange
 | **Build, Ship & Queue** | `pstack tdd` (`/tdd`) | Enforce failing-before -> minimal fix -> passing-after red-green regression loop (`references/playbooks/bug-fix.md`) |
 | **Build, Ship & Queue** | `pstack no-comments` (`/no-comments`) | Audit comments/suppressions cold, eliminate workarounds, and offer structural encodings for constraints (`references/workflows/no-comments.md`) |
 | **Build, Ship & Queue** | `pstack pr` / `pstack babysit` / `pstack queue` | Open a clean PR (`references/playbooks/opening-a-pr.md`), triage PR threads/CI (`references/playbooks/babysit.md`), or drive an unattended PR queue (`references/playbooks/autonomous-run.md`) |
-| **Optimization & Meta** | `pstack correct` / `pstack hillclimb` | Mine recurring agent mistakes into checks (`references/workflows/correct.md`) or run sustained metric optimization (`references/playbooks/hillclimb.md`) |
+| **Optimization & Meta** | `pstack correct` (`/correct`) / `pstack hillclimb` | Mine recurring agent mistakes into checks (`references/workflows/correct.md`) or run sustained metric optimization (`references/playbooks/hillclimb.md`) |
 | **Optimization & Meta** | `pstack eval` / `pstack no-prose` / `pstack reflect` | Run blinded A/B skill evals (`references/playbooks/eval.md`), audit/ablate agent prose (`references/workflows/no-prose.md`), or capture learnings (`references/workflows/reflect.md`) |
 
 ## Playbook & Workflow Routing
