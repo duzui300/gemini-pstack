@@ -355,6 +355,7 @@ class ValidateSkillTests(unittest.TestCase):
         core_commands = (
             "pstack help",
             "pstack status",
+            "pstack board",
             "pstack update",
             "pstack init",
             "pstack doctor",
@@ -390,6 +391,11 @@ class ValidateSkillTests(unittest.TestCase):
             "/tdd",
             "/no-comments",
             "/unslop",
+            "/architect",
+            "/reframe",
+            "/in-your-own-words",
+            "/interrogate",
+            "/correct",
         )
         for cmd in core_commands:
             self.assertIn(f"`{cmd}`", skill_txt, cmd)
