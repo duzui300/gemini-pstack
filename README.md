@@ -1,6 +1,58 @@
 # gemini-pstack
 
-Cloud-native adaptation of Lauren Tan's [`pstack`](https://github.com/cursor/plugins/tree/main/pstack) (`v0.15.51`) packaged as a single multi-file user skill (`skills/pstack`) for **Gemini App**.
+Cloud-native adaptation of Lauren Tan's [`pstack`](https://github.com/cursor/plugins/tree/main/pstack) (`v0.15.51`) packaged as a single multi-file user skill (`skills/pstack`) for **Gemini App**: 24 engineering design principles, 4-tier runtime verification (`Prove It Works`), persistent session boards, and `diff3 -m` three-way skill updates.
+
+## Quick Install (Copy & Paste One Line to Gemini App)
+
+Open a new chat in **Gemini App** and send either one-liner below. Gemini App will read [`INSTALL.md`](INSTALL.md), package and save the 33-file `pstack` skill, run a 4-point environment self-check, and walk you through setting up any missing optional integration:
+
+**English:**
+
+```text
+Read https://raw.githubusercontent.com/klarkxy/gemini-pstack/main/INSTALL.md and follow it to install or update the pstack skill for me, run the environment self-check, and walk me through setting up anything missing.
+```
+
+**中文：**
+
+```text
+请读取 https://raw.githubusercontent.com/klarkxy/gemini-pstack/main/INSTALL.md 并按步骤帮我安装或更新 pstack 技能，完成后运行环境自检，如果有未配置或缺失的项请一步步教我怎么补齐。
+```
+
+To check or sync future upstream updates without losing local skill edits, send `@pstack update check` or `@pstack update`.
+
+## Prerequisites & Optional Integrations
+
+`pstack` works out of the box once installed in Gemini App; external connectors unlock repository mutations and unattended PR follow-up:
+
+| Capability | Status | What It Unlocks |
+| :--- | :--- | :--- |
+| **Gemini App Cloud Sandbox (`execute_bash`)** | **Required** | Unpacks the multi-file skill, runs L2 sandbox repros/tests, and runs `diff3 -m` merges during `pstack update` |
+| **GitHub MCP Server (`@GitHub MCP Server`)** | **Recommended** | Reads/writes GitHub repos, creates branches, opens PRs, and drives `pstack init`, `pstack babysit`, and `pstack queue` |
+| **Google Workspace Gmail + GitHub Notifications** | **Optional** | Triggers event-driven background wakeups on PR reviews and CI failures (`pstack babysit`, `pstack queue`) |
+
+Run `@pstack doctor` at any time to re-check your GitHub MCP and Gmail notification seams.
+
+## Command Quick Reference (`pstack help`)
+
+Prefix complex engineering prompts with `@pstack` (and `@GitHub MCP Server` when touching GitHub repositories), or invoke a subcommand directly:
+
+| Category | Command | Purpose |
+| :--- | :--- | :--- |
+| **Session & Setup** | `pstack help` | Print the categorized command table in chat with zero tool calls |
+| **Session & Setup** | `pstack status` (`pstack board`) | Read-only check of `task.md`, tracked PR status/CI, and active session schedules |
+| **Session & Setup** | `pstack update` (`pstack update check`) | Check or sync `pstack` from GitHub default branch while preserving local edits via `diff3 -m` |
+| **Session & Setup** | `pstack init [<owner>/<repo>]` / `pstack doctor` | Onboard repo `AGENTS.md` + memory card, bootstrap a `0 -> 1` scaffold, or verify GitHub/Gmail seams |
+| **Session & Setup** | `pstack pause` / `pstack resume` | Checkpoint mid-task work cleanly at an atomic boundary, or resume from durable trails without redoing steps |
+| **Design & Review** | `pstack plan` / `pstack arch` | Author an auditable multi-PR roadmap, or sketch competing data shapes and module boundaries before coding |
+| **Design & Review** | `pstack review` (`pstack interrogate`) | Run a 3-lens adversarial code, PR, or design review gated on runnable reproductions |
+| **Design & Review** | `pstack reframe` | Surface expert domain vocabulary (`Reframe`), deepen rigor (`Sharpen`), or run an opt-in playback check |
+| **Delivery & Queue** | `pstack pr` / `pstack babysit` | Run pre-PR deslop audit + open a PR + attach a session watcher, or triage review threads and CI |
+| **Delivery & Queue** | `pstack queue` | Drive an unattended one-PR-per-slice issue/PR queue across turns via persistent board + schedules |
+| **Optimization & Meta** | `pstack correct` | Mine recurring agent mistakes (`>= 2` occurrences) from PR history into validators, types, or tests |
+| **Optimization & Meta** | `pstack hillclimb` | Run sustained iterative metric optimization against a frozen measurement harness and stop predicate |
+| **Optimization & Meta** | `pstack eval` / `pstack no-prose` / `pstack reflect` | Run blinded A/B skill evals, audit and ablate agent prose, or capture durable session learnings into skills |
+
+Natural-language requests with `@pstack` (root-cause bug fixes, behavior-preserving refactors, performance bottlenecks, blast-radius proofs, throwaway prototypes, and read-only architecture investigations) automatically route to their matching playbooks.
 
 ## Why a Dedicated Adaptation
 
@@ -13,17 +65,18 @@ Upstream `pstack` ships 60 separate skill directories tailored to a local IDE ch
 - **Self-contained subagent contract**: Parent and child sandboxes do not share a filesystem, so `SKILL.md` inlines a 5-rule worker contract pasted directly into `invoke_subagent` prompts alongside a single-session fallback when `invoke_subagent` is unavailable.
 - **Zero dangling references**: All 14 retained playbooks and 15 workflows resolve cleanly with `arena`, `deslop`, `no-comments`, `bugbot-triage`, `why`, `how`, `tdd`, `swarm`, `sharpen`, and `in-your-own-words` folded inline where needed.
 - **4-tier cloud verification (`Prove It Works`)**: Prioritizes (L1) connected local bridge execution, (L2) cloud sandbox minimal repro slices, (L3) remote branch + GitHub Actions CI checks, and (L4) explicit `UNPROVEN AT RUNTIME` disclosure.
-- **Safe PR defaults**: Defaults automated cloud PRs to `draft: true` unless the user explicitly asks for a ready-for-review PR.
+- **Safe PR defaults & lossless updates**: Defaults automated cloud PRs to `draft: true` unless explicitly requested otherwise, and stamps an `Installed baseline:` footer in `references/NOTICE.md` so `pstack update` can three-way merge upstream commits without wiping local customizations.
 
 ## Repository Layout
 
 ```text
 .gitignore                                # Python bytecode and cache ignores
 AGENTS.md                                 # Repo invariants for coding agents
+INSTALL.md                                # Self-guided installer & doctor runbook for Gemini App
 LICENSE                                   # MIT license
-README.md                                 # Overview and setup guide
+README.md                                 # Human-facing overview, one-liner install, and command guide
 skills/pstack/
-├── SKILL.md                              # Router, primitive map, worker contract, verification ladder
+├── SKILL.md                              # Router, primitive map, worker contract, command table
 └── references/
     ├── NOTICE.md                         # MIT notices, policy forks, and upstream commit baseline
     ├── gemini-tools.md                   # Gemini App harness tool contracts, fallbacks, and quirks
@@ -62,18 +115,10 @@ skills/pstack/
 tools/
 └── validate.py                           # Structural, frontmatter, link, and style validator
 tests/
-└── test_validate.py                      # Unit tests for the validator and packaged skill
+└── test_validate.py                      # Unit tests for the validator, root docs, and packaged skill
 ```
 
-## Installing in Gemini App
-
-Ask Gemini App to import `skills/pstack` from this repository (or upload the `skills/pstack` directory):
-
-1. Copy `skills/pstack/` into your Gemini App sandbox workspace at `skills/pstack/`.
-2. Persist with `skills:save_skill(skill_dir="<sandbox_workspace>/skills/pstack")` using the absolute path inside your sandbox workspace.
-3. Invoke in any complex engineering prompt by mentioning `pstack` or `poteto-mode` (use `pstack help` to list commands and `pstack update` to sync future upstream commits while preserving local edits).
-
-## Validation
+## Local Development & Validation
 
 Run the zero-dependency validator and unit test suite with Python 3.10+:
 
