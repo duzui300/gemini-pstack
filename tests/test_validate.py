@@ -375,5 +375,28 @@ class ValidateSkillTests(unittest.TestCase):
             for meta_cmd in ("pstack eval", "pstack no-prose", "pstack reflect"):
                 self.assertIn(f"`{meta_cmd}`", skill_txt, meta_cmd)
 
+    def test_root_docs_hygiene_and_install_contract(self) -> None:
+        for doc_name in ("README.md", "INSTALL.md", "AGENTS.md"):
+            doc_path = REPO_ROOT / doc_name
+            self.assertTrue(doc_path.is_file(), doc_name)
+            errs = check_markdown_hygiene(doc_name, doc_path.read_text(encoding="utf-8").splitlines())
+            self.assertEqual(errs, [], (doc_name, errs))
+
+        readme_txt = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("https://raw.githubusercontent.com/klarkxy/gemini-pstack/main/INSTALL.md", readme_txt)
+        self.assertIn("INSTALL.md", readme_txt)
+
+        install_txt = (REPO_ROOT / "INSTALL.md").read_text(encoding="utf-8")
+        for required_anchor in (
+            "Installed baseline: owner",
+            "skills:save_skill",
+            "skills:update_skill",
+            "diff3",
+            "GitHub MCP Server",
+            "from:notifications@github.com",
+        ):
+            self.assertIn(required_anchor, install_txt, required_anchor)
+
+
 if __name__ == "__main__":
     unittest.main()
