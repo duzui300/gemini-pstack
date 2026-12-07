@@ -376,15 +376,23 @@ class ValidateSkillTests(unittest.TestCase):
                 self.assertIn(f"`{meta_cmd}`", skill_txt, meta_cmd)
 
     def test_root_docs_hygiene_and_install_contract(self) -> None:
-        for doc_name in ("README.md", "INSTALL.md", "AGENTS.md"):
+        for doc_name in ("README.md", "README.en.md", "INSTALL.md", "AGENTS.md"):
             doc_path = REPO_ROOT / doc_name
             self.assertTrue(doc_path.is_file(), doc_name)
             errs = check_markdown_hygiene(doc_name, doc_path.read_text(encoding="utf-8").splitlines())
             self.assertEqual(errs, [], (doc_name, errs))
 
-        readme_txt = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("https://raw.githubusercontent.com/klarkxy/gemini-pstack/main/INSTALL.md", readme_txt)
-        self.assertIn("INSTALL.md", readme_txt)
+        readme_zh = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("简体中文 | [English](README.en.md)", readme_zh)
+        self.assertIn("## 一键安装", readme_zh)
+        self.assertIn("https://raw.githubusercontent.com/klarkxy/gemini-pstack/main/INSTALL.md", readme_zh)
+        self.assertIn("README.en.md", readme_zh)
+
+        readme_en = (REPO_ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("[简体中文](README.md) | English", readme_en)
+        self.assertIn("## Quick Install", readme_en)
+        self.assertIn("https://raw.githubusercontent.com/klarkxy/gemini-pstack/main/INSTALL.md", readme_en)
+        self.assertIn("README.en.md", readme_en)
 
         install_txt = (REPO_ROOT / "INSTALL.md").read_text(encoding="utf-8")
         for required_anchor in (
