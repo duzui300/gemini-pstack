@@ -41,6 +41,7 @@ Start complex engineering tasks with `@pstack` or `/poteto-mode` (plus `@GitHub 
 | **Understand & Communicate** | `pstack why <question>` (`/why`) | Trace introducing commits and PR history to explain design rationale, distinguishing citations from `[inferred]` |
 | **Understand & Communicate** | `pstack teach <target>` (`/teach`) | Blend `how` + `why` with step-by-step build-up diagrams into a plain-language walkthrough |
 | **Understand & Communicate** | `pstack bro` (`/bro`) | Zero tool calls: restate the previous dense or academic reply in plain, jargon-free human words |
+| **Understand & Communicate** | `pstack man` (`/man`) | Zero tool calls ("Man, what can I say"): skip canned apologies, self-audit where the last reply overcomplicated or missed the point, own it in one sentence, and give the stripped-down fix or pivot |
 | **Understand & Communicate** | `pstack unslop` (`/unslop`) | Strip AI writing tells, filler glue, and banned punctuation from prose or docs |
 | **Design & Review** | `pstack arch <ask>` (`/architect`) / `pstack plan` | Sketch types, interfaces, and module boundaries before coding, or author an auditable multi-PR roadmap |
 | **Design & Review** | `pstack sharpen <draft>` (`/sharpen`) | Rewrite a rough prompt into a rigorous, verifiable brief without executing the task |
@@ -62,7 +63,7 @@ Upstream `pstack` ships 60 separate skill directories tailored to a local IDE ch
 - **Zero catalog bloat**: 1 top-level `SKILL.md` router plus on-demand `references/` loaded via `get_skill_resources`.
 - **Single-read principles**: All 24 engineering principles (plus the TypeScript type-discipline table) live in one `references/principles.md` file instead of 24 fragmented micro-files.
 - **Self-contained subagent contract**: Parent and child sandboxes do not share a filesystem, so `SKILL.md` inlines a 5-rule worker contract pasted directly into `invoke_subagent` prompts alongside a single-session fallback when `invoke_subagent` is unavailable.
-- **Complete command & slash parity**: All 14 playbooks and 17 workflows resolve cleanly, supporting `/poteto-mode` alongside direct `/how`, `/why`, `/teach`, `/architect`, `/sharpen`, `/interrogate`, `/blast-radius`, `/tdd`, `/no-comments`, `/unslop`, `/bro`, and `/poteto-help` entry points.
+- **Complete command & slash parity**: All 14 playbooks and 17 workflows resolve cleanly, supporting `/poteto-mode` alongside direct `/how`, `/why`, `/teach`, `/architect`, `/sharpen`, `/interrogate`, `/blast-radius`, `/tdd`, `/no-comments`, `/unslop`, `/bro`, `/man`, and `/poteto-help` entry points.
 - **4-tier cloud verification (`Prove It Works`)**: Prioritizes (L1) connected local bridge execution, (L2) cloud sandbox minimal repro slices, (L3) remote branch + GitHub Actions CI checks, and (L4) explicit `UNPROVEN AT RUNTIME` disclosure.
 - **Safe PR defaults & lossless updates**: Defaults automated cloud PRs to `draft: true` unless explicitly requested otherwise, and stamps an `Installed baseline:` footer in `references/NOTICE.md` so `pstack update` can three-way merge upstream commits without wiping local customizations.
 
