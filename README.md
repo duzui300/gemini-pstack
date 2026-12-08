@@ -41,6 +41,7 @@
 | **理解与表达** | `pstack why <问题>` (`/why`) | 查阅引入与演进的提交/PR 讨论历史，解释当初为什么这么设计并区分史料与推断 |
 | **理解与表达** | `pstack teach <模块/改动>` (`/teach`) | 融合 `how` + `why` 与分步递进图表，用平实语言把复杂子系统或改动彻底讲透 |
 | **理解与表达** | `pstack bro` (`/bro`) | 零工具调用，把上一条太学术或太绕的技术回复用接地气的大白话简明重讲一遍 |
+| **理解与表达** | `pstack man` (`/man`) | 零工具调用，“Man, what can I say”无语键：严禁客服式滑跪道歉，自查上一条离谱或过度设计在哪，一句话认栽并给最干脆的修正或止损方案 |
 | **理解与表达** | `pstack unslop` (`/unslop`) | 按 Unslop 过滤规则清理文档、草稿或回复里的 AI 腔调、空话与禁用标点 |
 | **设计与评审** | `pstack arch <需求>` (`/architect`) / `pstack plan` | 写跨边界代码前先定类型接口与模块形状，或编写可审计的多 PR 演进路线图 |
 | **设计与评审** | `pstack sharpen <草稿>` (`/sharpen`) | 把粗糙需求打磨成专业、可验证的深层 Prompt（只改词交还，不直接动手改代码） |
@@ -62,7 +63,7 @@
 - **零目录膨胀**：仅暴露 1 个顶层 `SKILL.md` 路由入口，其余 `references/` 按需通过 `get_skill_resources` 批量加载。
 - **单文件原则库**：将全部 24 条工程原则与 TypeScript 类型纪律表收敛至单个 `references/principles.md`，取代原先零散的 24 个微型文件。
 - **自包含子代理契约**：父子沙盒不共享文件系统，`SKILL.md` 内联了可直接粘贴进 `invoke_subagent` 的 5 条只读 Worker 契约，并在无子代理环境下自动回退至单会话分阶段执行。
-- **零悬空引用**：完整打通 14 个 Playbook 与 17 个 Workflow，原生兼容 `/poteto-mode` 以及 `/how`、`/why`、`/teach`、`/architect`、`/sharpen`、`/interrogate`、`/blast-radius`、`/tdd`、`/no-comments`、`/unslop`、`/bro`、`/poteto-help` 等常用独立入口。
+- **零悬空引用**：完整打通 14 个 Playbook 与 17 个 Workflow，原生兼容 `/poteto-mode` 以及 `/how`、`/why`、`/teach`、`/architect`、`/sharpen`、`/interrogate`、`/blast-radius`、`/tdd`、`/no-comments`、`/unslop`、`/bro`、`/man`、`/poteto-help` 等常用独立入口。
 - **4 级云端验证阶梯（`Prove It Works`）**：按优先级依次采用（L1）本地执行桥接、（L2）云端沙盒最小复现切片、（L3）远端分支 + GitHub Actions CI 检查、（L4）显式 `UNPROVEN AT RUNTIME` 静态披露。
 - **默认安全草稿 PR 与无损升级**：云端自动创建的 PR 默认设为 `draft: true`（除非用户明确要求直接发起正式评审），并在 `references/NOTICE.md` 末尾记录 `Installed baseline:` 页脚，支持 `pstack update` 三路合并上游提交而不覆盖本地定制。
 
