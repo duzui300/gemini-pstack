@@ -436,5 +436,19 @@ class ValidateSkillTests(unittest.TestCase):
             self.assertIn(required_anchor, install_txt, required_anchor)
 
 
+    def test_all_schedule_sites_mandate_github_mcp_line_one_prefix(self) -> None:
+        schedule_sites = (
+            "SKILL.md",
+            "references/gemini-tools.md",
+            "references/playbooks/opening-a-pr.md",
+            "references/playbooks/autonomous-run.md",
+            "references/playbooks/hillclimb.md",
+            "references/workflows/show-me-your-work.md",
+        )
+        for rel_path in schedule_sites:
+            txt = (SKILL_DIR / rel_path).read_text(encoding="utf-8")
+            self.assertIn("@GitHub MCP Server @pstack", txt, rel_path)
+
+
 if __name__ == "__main__":
     unittest.main()
