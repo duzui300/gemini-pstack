@@ -31,7 +31,7 @@ class ValidateSkillTests(unittest.TestCase):
 
     def test_expected_file_inventory(self) -> None:
         files = sorted(p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file())
-        self.assertEqual(len(files), 35)
+        self.assertEqual(len(files), 36)
         self.assertIn("SKILL.md", files)
         self.assertIn("references/principles.md", files)
         self.assertIn("references/NOTICE.md", files)
@@ -42,6 +42,7 @@ class ValidateSkillTests(unittest.TestCase):
         self.assertIn("references/playbooks/session-pickup.md", files)
         self.assertIn("references/playbooks/pause-safely.md", files)
         self.assertIn("references/playbooks/autonomous-run.md", files)
+        self.assertIn("references/playbooks/review-loop.md", files)
         self.assertIn("references/playbooks/eval.md", files)
         self.assertIn("references/playbooks/hillclimb.md", files)
         self.assertIn("references/workflows/init.md", files)
@@ -52,7 +53,7 @@ class ValidateSkillTests(unittest.TestCase):
         self.assertIn("references/workflows/no-comments.md", files)
         playbooks = [f for f in files if f.startswith("references/playbooks/")]
         workflows = [f for f in files if f.startswith("references/workflows/")]
-        self.assertEqual(len(playbooks), 14)
+        self.assertEqual(len(playbooks), 15)
         self.assertEqual(len(workflows), 17)
         self.assertEqual(len(EXPECTED_PRINCIPLES), 24)
 
@@ -368,6 +369,7 @@ class ValidateSkillTests(unittest.TestCase):
             "pstack babysit",
             "pstack queue",
             "pstack review",
+            "pstack review-loop",
             "pstack interrogate",
             "pstack blast-radius",
             "pstack how",
@@ -397,6 +399,7 @@ class ValidateSkillTests(unittest.TestCase):
             "/reframe",
             "/in-your-own-words",
             "/interrogate",
+            "/review-loop",
             "/correct",
         )
         for cmd in core_commands:
@@ -442,12 +445,375 @@ class ValidateSkillTests(unittest.TestCase):
             "references/gemini-tools.md",
             "references/playbooks/opening-a-pr.md",
             "references/playbooks/autonomous-run.md",
+            "references/playbooks/review-loop.md",
             "references/playbooks/hillclimb.md",
             "references/workflows/show-me-your-work.md",
         )
         for rel_path in schedule_sites:
             txt = (SKILL_DIR / rel_path).read_text(encoding="utf-8")
             self.assertIn("@GitHub MCP Server @pstack", txt, rel_path)
+
+    def test_file_size_budget_split_on_touch_and_push_gate_documented(self) -> None:
+        gt = (SKILL_DIR / "references" / "gemini-tools.md").read_text(encoding="utf-8")
+        for token in (
+            "split-on-touch",
+            "1,500",
+            "1,800",
+            "2,800",
+            "3,000",
+            "46,080",
+            'get_commit(detail="stats")',
+        ):
+            self.assertIn(token, gt, token)
+
+        touch_sites = (
+            "references/workflows/architect.md",
+            "references/workflows/init.md",
+            "references/playbooks/feature.md",
+            "references/playbooks/bug-fix.md",
+            "references/playbooks/opening-a-pr.md",
+        )
+        for rel_path in touch_sites:
+            txt = (SKILL_DIR / rel_path).read_text(encoding="utf-8")
+            self.assertIn("1,500", txt, rel_path)
+            self.assertIn("references/gemini-tools.md", txt, rel_path)
+
+    def test_sandbox_cleanup_red_line_protects_terminal_runtime(self) -> None:
+        gt = (SKILL_DIR / "references" / "gemini-tools.md").read_text(encoding="utf-8")
+        for token in ("rm -rf /tmp/*", "/tmp/shell.sock", "/tmp/tmux-*", "/tmp/sandbox_bridge"):
+            self.assertIn(token, gt, token)
+
+        for credit_path in (
+            REPO_ROOT / "README.md",
+            REPO_ROOT / "README.en.md",
+            SKILL_DIR / "references" / "NOTICE.md",
+        ):
+            self.assertIn("https://x.com/ABINANTHAN_CG", credit_path.read_text(encoding="utf-8"), credit_path.name)
+
+    def test_candor_intent_and_settled_tradeoffs_documented(self) -> None:
+        skill_md = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        for token in (
+            "Candor, intent, and settled trade-offs.",
+            "should not need your level of domain precision to get full value from you",
+            "Infer real intent from project context",
+            "No is an acceptable answer",
+            "deliberately settled an informed trade-off",
+        ):
+            self.assertIn(token, skill_md, token)
+
+    def test_anti_early_stop_guards_documented(self) -> None:
+        skill_md = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        gt = (SKILL_DIR / "references" / "gemini-tools.md").read_text(encoding="utf-8")
+        open_pr = (SKILL_DIR / "references" / "playbooks" / "opening-a-pr.md").read_text(encoding="utf-8")
+        babysit = (SKILL_DIR / "references" / "playbooks" / "babysit.md").read_text(encoding="utf-8")
+        auto_run = (SKILL_DIR / "references" / "playbooks" / "autonomous-run.md").read_text(encoding="utf-8")
+
+        for doc_name, txt in (
+            ("SKILL.md", skill_md),
+            ("gemini-tools.md", gt),
+            ("opening-a-pr.md", open_pr),
+            ("autonomous-run.md", auto_run),
+        ):
+            self.assertIn("CONDITION_NOT_MET", txt, doc_name)
+            self.assertIn("<ADDITIONAL_METADATA>", txt, doc_name) if doc_name != "opening-a-pr.md" else None
+            self.assertIn("schedules:create_time_based", txt, doc_name)
+
+        self.assertIn('pull_request_read(method="get_check_runs")', open_pr)
+        self.assertIn("Auto-Merge: enabled", open_pr)
+        self.assertIn("own GitHub account", open_pr)
+        self.assertIn("schedules:create_time_based", babysit)
+        self.assertIn("Auto-Merge: enabled", babysit)
+        self.assertIn("schedules:create_one_off", babysit)
+
+    def test_review_loop_clean_room_subagents_and_relay_contract(self) -> None:
+        review_loop = (SKILL_DIR / "references" / "playbooks" / "review-loop.md").read_text(encoding="utf-8")
+        interrogate = (SKILL_DIR / "references" / "workflows" / "interrogate.md").read_text(encoding="utf-8")
+        gt = (SKILL_DIR / "references" / "gemini-tools.md").read_text(encoding="utf-8")
+        skill_md = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        pickup = (SKILL_DIR / "references" / "playbooks" / "session-pickup.md").read_text(encoding="utf-8")
+        open_pr = (SKILL_DIR / "references" / "playbooks" / "opening-a-pr.md").read_text(encoding="utf-8")
+        babysit = (SKILL_DIR / "references" / "playbooks" / "babysit.md").read_text(encoding="utf-8")
+        auto_run = (SKILL_DIR / "references" / "playbooks" / "autonomous-run.md").read_text(encoding="utf-8")
+
+        for token in (
+            "1 PR or 1 Issue = 1 brand-new invoke_subagent",
+            'statuses=["CONVERSATION_STATUS_ACTIVE"], page_size=100',
+            "never cap subagent fan-out at `10`",
+            "<!-- gemini-app-pr-review:",
+            "<!-- gemini-app-issue-review:",
+            "pull_request_review_write",
+            "add_comment_to_pending_review",
+            "add_issue_comment",
+            "watermarks.json",
+            "external_pr_quiet_minutes",
+            "org_pr_quiet_minutes",
+            "active_window_days",
+            "knock_rank ASC, updated_at ASC",
+            "ask_question",
+            "pr_scopes",
+            "issue_scopes",
+            'fields=["number", "title", "state", "locked", "html_url", "user", "updated_at", "repository_url"]',
+            "completed sibling subagent",
+            "body_snapshot",
+            "body_anchor",
+            "send_message",
+            "CONVERSATION_STATUS_COMPLETED",
+            "<ADDITIONAL_METADATA>",
+        ):
+            self.assertIn(token, review_loop, token)
+
+        for token in (
+            "## 方向评估",
+            "Review: approved",
+            "Review: changes-requested",
+            "Review: needs-decision",
+            "<!-- gemini-app-pr-review:",
+            "Mode C: GitHub Issue Validity & Maintainer Triage Payload",
+            "Triage: valid-ready | needs-decision | needs-info | already-resolved | duplicate | not-planned",
+            "## 仓库现状核验",
+            "## 合理性评估",
+            "<!-- gemini-app-issue-review:",
+            "body_anchor=",
+            "references/workflows/blast-radius.md",
+            "references/workflows/no-comments.md",
+        ):
+            self.assertIn(token, interrogate, token)
+
+        self.assertNotIn("Scoped single-target publish only", skill_md)
+        self.assertIn("READY_TO_PUBLISH", review_loop)
+        self.assertIn("active_wave_targets", pickup)
+        self.assertIn("artifacts/planner/watermarks.json", pickup)
+        self.assertIn("Disposable clean-room subagents (zero reuse, no artificial count cap)", gt)
+        self.assertIn("Cross-session control-plane relay (`send_message` fast push + Track B pull safety net)", gt)
+        self.assertIn("Upstream idle-safe `send_message` knock to `pstack review-loop`", open_pr)
+        self.assertIn("Review: needs-decision", babysit)
+        self.assertIn("max-review-rounds", babysit)
+        self.assertIn("Review: needs-decision", auto_run)
+        self.assertIn("max_auto_review_rounds: 2", auto_run)
+        self.assertIn("review_rounds:", babysit)
+        self.assertIn("review_rounds:", auto_run)
+        self.assertIn("review.user.login", review_loop)
+        self.assertIn("comment.user.login", review_loop)
+        self.assertIn("review.user.login", babysit)
+        self.assertIn("review.user.login", auto_run)
+        self.assertIn("trigger_description", review_loop)
+        self.assertIn("zero prior authenticated-login Gemini App reviews", review_loop)
+        self.assertIn("as whole tokens", review_loop)
+        self.assertIn("Same-tick fall-through", review_loop)
+        self.assertGreaterEqual(babysit.count("review.user.login"), 2)
+        self.assertIn("Phase 2.1 authenticated-login Gemini App", auto_run)
+        self.assertIn("Gmail-less Track B-only", auto_run)
+        self.assertIn("## Session Cleanup Gates", review_loop)
+        self.assertIn("woken_conversation_ids", review_loop)
+        self.assertIn("backfill their exact live `title`s", review_loop.lower())
+        self.assertIn("Completed wave convergence (`0` active subagents)", review_loop)
+        self.assertIn("do not increment `review_rounds` for `nit`-only polish", babysit)
+        smyw = (SKILL_DIR / "references/workflows/show-me-your-work.md").read_text(encoding="utf-8")
+        self.assertIn("perpetual `pstack review-loop` patrol clocks", smyw)
+        self.assertNotIn("ds_bot_header", review_loop)
+        self.assertNotIn(r"\`", review_loop)
+        self.assertNotIn(r"\`", interrogate)
+
+        for md_path in sorted(SKILL_DIR.rglob("*.md")):
+            md_txt = md_path.read_text(encoding="utf-8")
+            rel_md = md_path.relative_to(SKILL_DIR).as_posix()
+            self.assertNotIn("review-staging.json", md_txt, rel_md)
+            self.assertNotIn("active_stage_subagents", md_txt, rel_md)
+
+        for rel_path in (
+            "references/playbooks/eval.md",
+            "references/playbooks/hillclimb.md",
+            "references/playbooks/pause-safely.md",
+            "references/workflows/teach.md",
+            "references/workflows/show-me-your-work.md",
+        ):
+            txt = (SKILL_DIR / rel_path).read_text(encoding="utf-8")
+            self.assertNotIn("conversations:list(only_return_subagents=true)", txt, rel_path)
+            self.assertIn('statuses=["CONVERSATION_STATUS_ACTIVE"], page_size=100', txt, rel_path)
+
+    def test_review_loop_zero_bash_unattended_and_wave_quota_contract(self) -> None:
+        review_loop = (SKILL_DIR / "references" / "playbooks" / "review-loop.md").read_text(encoding="utf-8")
+        interrogate = (SKILL_DIR / "references" / "workflows" / "interrogate.md").read_text(encoding="utf-8")
+        smyw = (SKILL_DIR / "references" / "workflows" / "show-me-your-work.md").read_text(encoding="utf-8")
+        gt = (SKILL_DIR / "references" / "gemini-tools.md").read_text(encoding="utf-8")
+        skill_md = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+
+        for token in (
+            "Zero-approval unattended execution (zero `execute_bash` across main session and all subagents)",
+            "strictly forbid `execute_bash`, `write_to_file`, `web_browser_agent:actuate`",
+            'get_commit(detail="full_patch")',
+            "search_code",
+            "search_issues",
+            "issue_read",
+            "<= 9",
+            "RESULT: SKIPPED_STALE",
+            "RESULT: SKIPPED_CONVERGED",
+            "fetched_open_count == matched_done_cache_count + excluded_or_quiet_deferred_count + candidate_count",
+            "write_to_file(Overwrite=true)",
+        ):
+            self.assertIn(token, review_loop, token)
+
+        self.assertNotIn("full touched source files (`references/gemini-tools.md` Section 2)", review_loop)
+        self.assertNotIn("delete `artifacts/planner/review-staging.json`", review_loop)
+        self.assertIn("preventing interactive RCE approval popups across concurrent PR fan-out", interrogate)
+        self.assertIn("Append=true", smyw)
+        self.assertIn("triggers interactive RCE approval cards across concurrent PR fan-out", gt)
+        self.assertIn("conversations:list` + `conversations:read` + `invoke_subagent <= 10` per turn", gt)
+        self.assertIn("forbidding `execute_bash` inside unattended `references/playbooks/review-loop.md` subagents", skill_md)
+
+    def test_external_review_confidentiality_and_ci_honesty_contract(self) -> None:
+        review_loop = (SKILL_DIR / "references" / "playbooks" / "review-loop.md").read_text(encoding="utf-8")
+        interrogate = (SKILL_DIR / "references" / "workflows" / "interrogate.md").read_text(encoding="utf-8")
+
+        for token in (
+            "Honest scope & CI reporting",
+            "zero GitHub Actions `check_runs`",
+            "without citing internal `pstack` principle names",
+            "Zero internal workflow or tooling leakage (hard red line, shared by Mode B and Mode C)",
+            "Target-code identifier exemption",
+            "zero decorative emojis",
+        ):
+            self.assertIn(token, interrogate, token)
+
+        for token in (
+            "applying external publication confidentiality and CI honesty rules at draft time",
+            "Pre-publish confidentiality & CI honesty gate",
+            "Pre-publish confidentiality & zero-emoji hygiene gate",
+            "contradictory CI boilerplate on zero-`check_runs` repositories",
+        ):
+            self.assertIn(token, review_loop, token)
+
+
+    def test_review_loop_subagent_model_attribution_chronological_fifo_and_readonly_publish_contract(self) -> None:
+        skill_md = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        gt = (SKILL_DIR / "references" / "gemini-tools.md").read_text(encoding="utf-8")
+        review_loop = (SKILL_DIR / "references" / "playbooks" / "review-loop.md").read_text(encoding="utf-8")
+        interrogate = (SKILL_DIR / "references" / "workflows" / "interrogate.md").read_text(encoding="utf-8")
+        open_pr = (SKILL_DIR / "references" / "playbooks" / "opening-a-pr.md").read_text(encoding="utf-8")
+
+        for doc_name, txt in (
+            ("SKILL.md", skill_md),
+            ("review-loop.md", review_loop),
+            ("interrogate.md", interrogate),
+        ):
+            self.assertIn("never hardcode `Gemini`", txt, doc_name)
+
+        for doc_name, txt in (
+            ("review-loop.md", review_loop),
+            ("interrogate.md", interrogate),
+        ):
+            self.assertIn("System Prompt", txt, doc_name)
+            self.assertIn("Gemini 4 Carbon", txt, doc_name)
+
+        mode_c_idx = interrogate.index("### Mode C: GitHub Issue Validity & Maintainer Triage Payload")
+        self.assertIn("System Prompt", interrogate[mode_c_idx:])
+
+        for removed_tier_token in (
+            "Tier 1",
+            "Tier 2",
+            "Tier 3",
+            "Tier 4",
+            "tier ASC",
+            "personal-repo-first",
+            "last_full_sweep_date",
+        ):
+            self.assertNotIn(removed_tier_token, review_loop, removed_tier_token)
+
+        self.assertNotIn("Tier-1 personal-repo", open_pr)
+        self.assertNotIn("disjoint review-loop exception", gt)
+
+        for required in (
+            "active_window_days",
+            "external_pr_quiet_minutes",
+            "knock_rank ASC, updated_at ASC",
+            "wake knock",
+            "fetched_open_count == matched_done_cache_count + excluded_or_quiet_deferred_count + candidate_count",
+            "never trust context-compaction summaries",
+            "READY_TO_PUBLISH",
+            "RESULT: READY",
+            "INLINE_JSON:",
+            "BODY_MARKDOWN:",
+            "Main session never reads diffs or reviews code inline",
+            "supersede legacy schedule `on_trigger_prompt` wording",
+        ):
+            self.assertIn(required, review_loop, required)
+
+
+    def test_review_loop_markdown_table_chat_delivery_contract(self) -> None:
+        review_loop = (SKILL_DIR / "references" / "playbooks" / "review-loop.md").read_text(encoding="utf-8")
+        readme_zh = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (REPO_ROOT / "README.en.md").read_text(encoding="utf-8")
+
+        for banned in (
+            "1-line minimalist chat telemetry",
+            "no multi-row Markdown status tables",
+            "## Minimalist Chat Delivery Contract",
+        ):
+            self.assertNotIn(banned, review_loop, banned)
+
+        for required in (
+            "## Chat Delivery Contract",
+            "<= 5",
+            "[<owner>/<repo>#<number>](https://github.com/<owner>/<repo>/",
+            "| 对象 | 类型 | 提交 / 水位 | 结论 | 说明 |",
+            "summary=",
+            "single-line-report `on_trigger_prompt`",
+            "无待审 PR 或 Issue",
+            "zero empty Markdown table",
+        ):
+            self.assertIn(required, review_loop, required)
+
+        self.assertIn("紧凑表格汇报", readme_zh)
+        self.assertIn("compact Markdown table reports", readme_en)
+
+
+    def test_readme_two_part_high_frequency_and_collapsed_reference_layout(self) -> None:
+        for doc_name, routing_phrase in (
+            ("README.md", "自动按意图路由"),
+            ("README.en.md", "automatically routes"),
+        ):
+            text = (REPO_ROOT / doc_name).read_text(encoding="utf-8")
+            self.assertIn("<details>", text, doc_name)
+            self.assertEqual(text.count("<details>"), text.count("</details>"), doc_name)
+            self.assertGreaterEqual(text.count("<details>"), 2, doc_name)
+
+            fold_idx = text.index("<details>")
+            above_fold = text[:fold_idx]
+            below_fold = text[fold_idx:]
+
+            self.assertIn(routing_phrase, above_fold, doc_name)
+            for core_cmd in (
+                "pstack init",
+                "pstack update",
+                "pstack doctor",
+                "pstack review-loop",
+                "pstack queue",
+                "pstack review",
+                "pstack teach",
+                "pstack bro",
+                "pstack man",
+                "pstack help",
+            ):
+                self.assertIn(core_cmd, above_fold, f"{doc_name} missing {core_cmd} above fold")
+
+            for low_freq_or_internal in (
+                "pstack hillclimb",
+                "pstack no-prose",
+                "pstack reflect",
+                "pstack eval",
+                "pstack in-your-own-words",
+                "autonomous-run.md",
+            ):
+                self.assertNotIn(
+                    low_freq_or_internal,
+                    above_fold,
+                    f"{doc_name} leaked {low_freq_or_internal} above fold",
+                )
+                self.assertIn(
+                    low_freq_or_internal,
+                    below_fold,
+                    f"{doc_name} dropped {low_freq_or_internal} from collapsed reference",
+                )
 
 
 if __name__ == "__main__":
